@@ -36,7 +36,7 @@ export default function BlogManager({ posts }: { posts: BlogPost[] }) {
         <TextField label="Slug" required value={form.slug} onChange={e => set('slug', e.target.value)} helperText="Lowercase words separated by hyphens" />
         <TextField label="Excerpt" multiline minRows={2} value={form.excerpt} onChange={e => set('excerpt', e.target.value)} />
         <TextField label="Short summary" multiline value={form.summary} onChange={e => set('summary', e.target.value)} />
-        <TextField label="Main content" multiline minRows={10} value={form.content} onChange={e => set('content', e.target.value)} helperText="Plain text with paragraphs. HTML is displayed as text." />
+        <TextField label="Main content" multiline minRows={10} value={form.content} onChange={e => set('content', e.target.value)} helperText="Use blank lines for paragraphs, ## for section headings, and - for bullet lists. Existing plain text is supported; HTML is displayed as text." />
         <Stack direction={{ xs: 'column', sm: 'row' }} gap={2}><TextField fullWidth label="Author" required value={form.author} onChange={e => set('author', e.target.value)} /><TextField fullWidth label="Category" required value={form.category} onChange={e => set('category', e.target.value)} /></Stack>
         <TextField label="Tags (comma separated)" value={form.tags.join(', ')} onChange={e => set('tags', e.target.value.split(',').map(t => t.trim()))} />
         <TextField select label="Featured media" value={form.mediaType} onChange={e => set('mediaType', e.target.value)}><MenuItem value="image">Image</MenuItem><MenuItem value="video">YouTube or Vimeo video</MenuItem></TextField>

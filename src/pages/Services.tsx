@@ -1,3 +1,4 @@
+import { Link as RouterLink } from 'react-router-dom';
 import PublicPageMeta from '../components/PublicPageMeta';
 // src/pages/Services.tsx
 import { useState } from 'react';
@@ -111,7 +112,7 @@ const Services: React.FC = () => {
                 color: '#101914',
               }}
             >
-              Professional Solar Services
+              Solar installers in Kenya
             </Typography>
             
             <Typography
@@ -215,9 +216,11 @@ const Services: React.FC = () => {
         </motion.div>
       </Container>
 
+<Container maxWidth="lg" sx={{ py:4 }}><Typography component="h2" variant="h5" sx={{ mb:2 }}>Explore solar installation and backup options</Typography><Box sx={{ mt:4,display:'flex',gap:2,flexWrap:'wrap' }}>{[['home-solar','Home solar installation in Kenya'],['commercial-solar','Commercial solar installation'],['battery-backup','Solar battery backup']].map(([id,title])=><Button key={id} component={RouterLink} to={'/services/'+id} variant="outlined">{title}</Button>)}</Box></Container>
       {/* Service Dialog */}
       <AnimatePresence mode="wait">
         {dialogOpen && selectedService && (
+
           <ServiceDialog
             open={dialogOpen}
             onClose={handleCloseDialog}

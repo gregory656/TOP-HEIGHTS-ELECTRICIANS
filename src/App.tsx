@@ -1,3 +1,4 @@
+import ServiceDetails from './pages/ServiceDetails';
 // src/App.tsx
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
@@ -36,6 +37,7 @@ function App() {
               <Route path="/" element={<Layout />}>
                 <Route index element={<Home />} />
                 <Route path="services" element={<Services />} />
+                <Route path="services/:slug" element={<ServiceDetails />} />
                 <Route path="shop" element={<Shop />} />
                 <Route path="shop/:id" element={<ProductDetails />} />
                 <Route path="admin" element={<AdminPanel />} />
