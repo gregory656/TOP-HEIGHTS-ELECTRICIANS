@@ -1,13 +1,12 @@
+import { articleIntro } from '../../backend/functions/src/articleContent';
 import { useEffect, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import { Alert, Box, Button, Card, CardContent, CardMedia, Chip, Container, Grid, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, CardMedia, Chip, Container, Grid, Stack, Typography } from '@mui/material';
 import { subscribePosts, type BlogPost } from '../services/contentService';
 import BlogArticle from '../components/BlogArticle';
-import ExternalVideo from '../components/ExternalVideo';
 import PageMeta from '../components/PageMeta';
 import Footer from '../components/Footer';
 import { publicAsset } from '../utils/publicAsset';
-import { videoUrl } from '../utils/videoUrl';
 import { firebaseAuthConfigured } from '../services/firebase';
 import { starterGuides } from '../data/starterGuides';
 import { useAuth } from '../hooks/useAuth';
@@ -28,8 +27,8 @@ export default function Blog() {
   const categories = ['All topics', ...new Set((posts || []).map(item => item.category).filter(Boolean))];
   const visiblePosts = (posts || []).filter(item => category === 'All topics' || item.category === category);
   const readTime = (item: BlogPost) => Math.max(1, Math.ceil(`${item.title} ${item.excerpt} ${item.summary} ${item.content}`.trim().split(/\s+/).length / 220));
-  return <><Container maxWidth={slug ? 'md' : 'lg'} sx={{ py: { xs: 4, md: 6 } }}>
-    <PageMeta title={post ? post.seoTitle || post.title : slug ? 'Article unavailable' : 'Blog'} description={post ? post.seoDescription || post.excerpt : 'Electrical and solar news, advice and updates from Top Heights Electricals.'} path={slug ? `/blog/${slug}` : '/blog'} image={post?.image} article={!!post} noindex={!!slug && !post} />
+  return <><Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
+    <PageMeta title={post ? post.seoTitle || post.title : slug ? 'Article unavailable' : 'Blog'} description={post ? post.seoDescription || post.excerpt : 'Electrical and solar news, advice and updates from Top Heights Electricals.'} path={slug ? `/blog/${slug}` : '/blog'} image={post?.image} article={!!post} noindex={!!slug && posts !== null && !post} />
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {user?.role === 'admin' && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}><Button component={RouterLink} to="/admin?tab=blog" variant="outlined">Manage blog</Button></Box>}
     {!posts ? <Typography>Loading articles…</Typography> : <>
@@ -38,12 +37,13 @@ export default function Blog() {
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 4 }} aria-label="Filter articles by topic">{categories.map(item => <Chip key={item} label={item} clickable color={category === item ? 'primary' : 'default'} variant={category === item ? 'filled' : 'outlined'} onClick={() => setCategory(item)} aria-pressed={category === item}/>)}</Box>
       {posts.length === 0 && <Typography>New articles will appear here when they are published.</Typography>}
       {posts.length>0 && visiblePosts.length===0 && <Typography>No articles are published for this topic yet.</Typography>}
-      <Grid container spacing={3}>{visiblePosts.map(p => <Grid key={p.id} size={{ xs: 12, sm: 6, md: 4 }}><Card sx={{ height: '100%' }}>
-        {p.mediaType === 'image' && p.image ? <CardMedia component="img" image={publicAsset(p.image)} alt={p.title} height={210} sx={{ objectFit: 'cover' }} /> : videoUrl(p.videoUrl || '') ? <ExternalVideo src={videoUrl(p.videoUrl)!} title={p.title} height={210} /> : null}
-        <CardContent><Typography variant="overline">{p.category} · {p.publishedDate} · {readTime(p)} min read</Typography><Typography variant="h5" component="h2" sx={{ my: 1 }}>{p.title}</Typography><Typography color="text.secondary" sx={{ mb: 2 }}>{p.excerpt}</Typography><Button component={RouterLink} to={`/blog/${p.slug}`}>Read the guide</Button></CardContent>
+      <Grid container spacing={3}>{visiblePosts.map(p => <Grid key={p.id} size={{ xs: 12, sm: 6, md: 4 }}><Card className="blog-story-card" sx={{ height:'100%', display:'flex',flexDirection:'column',position:'relative' }}>
+        {p.image ? <CardMedia component="img" image={publicAsset(p.image)} alt="" height={230} loading="lazy" decoding="async" sx={{ objectFit:'cover' }} /> : <Box className="blog-card-cover">{p.mediaType === 'video' ? 'WATCH & LEARN' : 'THE SOLAR JOURNAL'}</Box>}
+        <CardContent sx={{ display:'flex', flexDirection:'column', flex:1, p:3 }}><Typography variant="overline">{p.category} / {p.publishedDate} / {readTime(p)} min read</Typography><Typography variant="h5" component="h2" sx={{ my:1.5 }}><RouterLink className="blog-card-link" to={`/blog/${p.slug}`}>{p.title}</RouterLink></Typography><Typography className="blog-card-excerpt" color="text.secondary">{articleIntro(p.title,p.excerpt,p.content,p.summary)}</Typography><Typography sx={{ mt:'auto',pt:3,color:'primary.main',fontWeight:700 }} aria-hidden="true">Read the guide ↗</Typography></CardContent>
       </Card></Grid>)}</Grid>
       </>}
     </>}
+    {post && posts && posts.filter(item=>item.id!==post.id).length > 0 && <Box sx={{ mt:7,pt:4,borderTop:1,borderColor:'divider' }}><Typography variant="h4" component="h2" sx={{ mb:2 }}>Keep exploring</Typography><Stack direction={{ xs:'column',sm:'row' }} gap={2}>{posts.filter(item=>item.id!==post.id).slice(0,3).map(item=><Button key={item.id} component={RouterLink} to={'/blog/'+item.slug} variant="outlined" sx={{ flex:1,p:2,textAlign:'left' }}>{item.title}</Button>)}</Stack></Box>}
     {slug && <Button component={RouterLink} to="/blog" sx={{ mt: 4 }}>Back to articles</Button>}
   </Container><Footer /></>;
 }

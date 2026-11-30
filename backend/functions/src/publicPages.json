@@ -8,10 +8,10 @@
   },
   {
     "path": "/services",
-    "title": "Solar installation and battery backup services in Kenya",
+    "title": "Solar installers in Kenya",
     "description": "Explore home and commercial solar installation, battery backup, maintenance, energy audits and system upgrades from Top Heights Electricals in Kenya.",
-    "heading": "Professional Solar Services",
-    "text": "Top Heights Solar designs, installs, and maintains reliable solar systems for homes and businesses across Kenya."
+    "heading": "Solar installers in Kenya",
+    "text": "Top Heights Electricals designs, installs and maintains solar systems for homes and businesses in Kenya. Explore home solar, commercial systems and battery backup, starting with an assessment of your energy needs."
   },
   {
     "path": "/about",
@@ -40,5 +40,26 @@
     "description": "How Top Heights handles account, order and website privacy choices.",
     "heading": "Privacy policy",
     "text": "Learn about account and order data, essential storage and optional analytics. You can change your privacy choices on the website."
+  },
+  {
+    "path": "/services/home-solar",
+    "title": "Home solar installation in Kenya",
+    "description": "Plan a home solar installation in Kenya around your appliances, roof space and backup needs with Top Heights Electricals.",
+    "heading": "Home solar installation in Kenya",
+    "text": "Plan a residential solar system around the appliances you use, your available roof space and the essential loads you want to keep running. System sizing starts with an energy assessment rather than a fixed package."
+  },
+  {
+    "path": "/services/commercial-solar",
+    "title": "Commercial solar installation in Kenya",
+    "description": "Explore commercial solar installation for businesses, shops, offices and farms in Kenya with Top Heights Electricals.",
+    "heading": "Commercial solar installation in Kenya",
+    "text": "Explore a solar system for your business, office, shop or farm. An assessment considers daytime consumption, operating hours, available installation space and the cost of power interruptions."
+  },
+  {
+    "path": "/services/battery-backup",
+    "title": "Solar battery backup in Kenya",
+    "description": "Choose solar battery backup for your home or business in Kenya, with practical advice on essential loads, storage and inverter compatibility.",
+    "heading": "Solar battery backup in Kenya",
+    "text": "Plan battery storage around the loads you need during an outage and how long you want them to run. Existing inverter compatibility and safe installation are part of choosing a suitable backup system."
   }
 ]
