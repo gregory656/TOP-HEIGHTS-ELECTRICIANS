@@ -34,7 +34,7 @@ export function parseOrder(input: unknown) {
     landmark: customer.landmark ? text(customer.landmark, 'landmark', 1, 300) : '',
   };
   if (!/\p{L}/u.test(customerInfo.deliveryAddress)) reject('Enter a town name or delivery location.');
-  if (data.paymentMethod !== 'MPESA') reject('M-Pesa is currently the only available payment method.');
+  if (!['MPESA', 'WHATSAPP'].includes(String(data.paymentMethod))) reject('Choose an available order method.');
   if (!Array.isArray(data.items) || data.items.length < 1 || data.items.length > 30) reject('Choose between 1 and 30 products.');
   const seen = new Set<string>();
   const items = (data.items as unknown[]).map(value => {
@@ -45,7 +45,7 @@ export function parseOrder(input: unknown) {
     if (!Number.isInteger(item.quantity) || Number(item.quantity) < 1 || Number(item.quantity) > 99) reject('Quantity must be between 1 and 99.');
     return { productId, quantity: Number(item.quantity) };
   }).sort((a, b) => a.productId.localeCompare(b.productId));
-  return { idempotencyKey, customerInfo, paymentMethod: 'MPESA' as const, items };
+  return { idempotencyKey, customerInfo, paymentMethod: data.paymentMethod as 'MPESA' | 'WHATSAPP', items };
 }
 export function priceOrder(request: ReturnType<typeof parseOrder>, products: Record<string, unknown>[], shipping: unknown) {
   const items = request.items.map((item, index) => {
@@ -83,6 +83,14 @@ export function checkoutUrl(value: unknown, mode: 'sandbox' | 'live') {
   return url.href;
 }
 export function fulfilmentChange(order: Record<string, unknown>, next: unknown) {
+  if (order.schemaVersion === 2 && order.paymentMethod === 'WHATSAPP') {
+    if (next === order.orderStatus) return;
+    const transitions: Record<string,string[]> = { pending:['processed','cancelled'], processed:['ready','shipped','cancelled'], ready:['shipped','cancelled'], shipped:['completed'], completed:[], cancelled:[] };
+    if (typeof next !== 'string' || !transitions[String(order.orderStatus)]?.includes(next)) reject('Invalid WhatsApp order transition.',409);
+    if (order.orderStatus !== 'pending' && order.inventoryStatus !== 'deducted') reject('This order needs stock review before fulfilment.',409);
+    return;
+  }
+
   if (next === 'cancelled' && ['pending', 'processed', 'ready'].includes(String(order.orderStatus))) return;
   if (order.schemaVersion !== 2 || order.paymentVerified !== true || order.paymentStatus !== 'paid' || order.paymentEnvironment !== 'live') reject('Only verified live payments can be fulfilled.', 409);
   if (order.inventoryStatus === 'review') reject('Resolve the stock exception before dispatching this order.', 409);

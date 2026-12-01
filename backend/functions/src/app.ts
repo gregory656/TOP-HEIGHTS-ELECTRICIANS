@@ -1,3 +1,4 @@
+import { whatsappInventory } from './whatsappOrders';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { randomUUID } from 'node:crypto';
@@ -146,11 +147,11 @@ export function createCommerceApp(deps: CommerceDependencies) {
       const [settings, ...catalogue] = await Promise.all([
         tx.get(db.doc('settings/global')), ...request.items.map(item => tx.get(db.doc(`products/${item.productId}`))),
       ]);
-      const shipping = settings.data()?.shippingFee;
+      const shipping = request.paymentMethod === 'WHATSAPP' ? 0 : settings.data()?.shippingFee;
       if (shipping === undefined) reject('Delivery pricing is not configured yet. Please contact the shop.', 503);
       const quote = priceOrder(request, catalogue.map(p => p.data()!), shipping);
       const data = { schemaVersion: 2, userId: uid, orderId, requestFingerprint: fingerprint,
-        customerInfo: request.customerInfo, paymentMethod: request.paymentMethod, ...quote,
+        customerInfo: request.customerInfo, paymentMethod: request.paymentMethod, ...quote, ...(request.paymentMethod === 'WHATSAPP' ? { deliveryPricing: 'to_confirm' } : {}),
         paymentStatus: 'pending', paymentVerified: false, paymentEnvironment: mode, orderStatus: 'pending', inventoryStatus: 'not_deducted', createdAt: stamp(), updatedAt: stamp() };
       tx.create(ref, data);
       return data;
@@ -207,7 +208,8 @@ export function createCommerceApp(deps: CommerceDependencies) {
     }
   }));
   app.post('/orders/:orderId/status', route(async (req, res) => {
-    const { orderId } = await ownedOrder(req, true);
+    const { orderId, order } = await ownedOrder(req, true);
+    if (order.paymentMethod === 'WHATSAPP') { res.json({ paymentStatus: 'pending', paymentVerified: false }); return; }
     res.json(await reconcile(orderId));
   }));
   app.post('/payments/intasend/webhook', route(async (req, res) => {
@@ -239,7 +241,8 @@ export function createCommerceApp(deps: CommerceDependencies) {
       if (order.paymentEnvironment !== mode) reject('This order belongs to a different payment environment.', 409);
       fulfilmentChange(order, next);
       if (order.orderStatus === next) return;
-      tx.update(ref, { orderStatus: next, updatedAt: stamp(), ...(next === 'cancelled' ? { cancelledAt: stamp(), cancellationNote: typeof req.body.note === 'string' ? req.body.note.slice(0, 1000) : '', refundReviewRequired: order.paymentVerified === true } : {}) });
+      const inventory = await whatsappInventory(tx, db, orderId, order, next, uid);
+      tx.update(ref, { ...inventory, orderStatus: next, updatedAt: stamp(), ...(next === 'cancelled' ? { cancelledAt: stamp(), cancellationNote: typeof req.body.note === 'string' ? req.body.note.slice(0, 1000) : '', refundReviewRequired: order.paymentVerified === true } : {}) });
       tx.create(db.collection('fulfilmentEvents').doc(), { orderId, actor: uid, from: order.orderStatus, to: next, createdAt: stamp() });
     });
     res.json({ orderStatus: next });

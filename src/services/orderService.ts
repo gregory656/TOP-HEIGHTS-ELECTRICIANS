@@ -15,7 +15,7 @@ async function api<T>(path: string, body: unknown = {}, method = 'POST'): Promis
 }
 export type OrderQuote = { orderId: string; items: Order['items']; subtotal: number; shippingFee: number; totalAmount: number; paymentEnvironment: Order['paymentEnvironment']; paymentStatus: Order['paymentStatus']; orderStatus?: Order['orderStatus'] };
 export async function createOrderWithItems(params: {
-  userId: string; fullName: string; email: string; phone: string; address: string; landmark?: string; paymentMethod: 'MPESA';
+  userId: string; fullName: string; email: string; phone: string; address: string; landmark?: string; paymentMethod: 'MPESA' | 'WHATSAPP';
   items: { productId: string; quantity: number }[];
 }): Promise<OrderQuote> {
   if (auth.currentUser?.uid !== params.userId) throw new Error('Your account changed. Please reopen checkout.');
@@ -31,7 +31,7 @@ export async function createOrderWithItems(params: {
   let quote = await api<OrderQuote>('/orders', { ...payload, idempotencyKey: saved.idempotencyKey });
   // Webhooks can finish an order without a browser refresh. A later identical purchase
   // must receive a new order rather than reusing the already-paid checkout reference.
-  if (quote.paymentStatus === 'paid' || quote.orderStatus === 'cancelled') {
+  if (quote.paymentStatus === 'paid' || quote.orderStatus === 'cancelled' || (params.paymentMethod === 'WHATSAPP' && quote.orderStatus && quote.orderStatus !== 'pending')) {
     saved = { fingerprint, idempotencyKey: crypto.randomUUID() };
     sessionStorage.setItem(storageKey, JSON.stringify(saved));
     quote = await api<OrderQuote>('/orders', { ...payload, idempotencyKey: saved.idempotencyKey });

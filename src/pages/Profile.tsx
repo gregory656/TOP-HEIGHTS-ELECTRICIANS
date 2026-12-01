@@ -34,7 +34,7 @@ import { useAuth } from '../hooks/useAuth';
 import { subscribeToUserOrders, type Order } from '../services/orderService';
 import { useCart } from '../context/CartContext';
 import OrderActions from '../components/OrderActions';
-import { formatOrderDate, isVerifiedSale, paymentLabels, fulfilmentLabels } from '../services/orderModel';
+import { formatOrderDate, isVerifiedSale, orderPaymentLabel, orderFulfilmentLabel } from '../services/orderModel';
 import Footer from '../components/Footer';
 
 const tabVariants = {
@@ -211,10 +211,10 @@ const Profile: React.FC = () => {
                                 ))}
                               </TableCell>
                               <TableCell>{formatOrderDate(order.createdAt)}</TableCell>
-                              <TableCell>{formatPrice(order.totalAmount)}</TableCell>
+                              <TableCell>{formatPrice(order.totalAmount)}{order.paymentMethod === 'WHATSAPP' && <Typography variant="caption" display="block">Before delivery</Typography>}</TableCell>
                               <TableCell>
                                 <Chip
-                                  label={paymentLabels[order.paymentStatus]}
+                                  label={orderPaymentLabel(order)}
                                   size="small"
                                   sx={{
                                     backgroundColor: getPaymentStatusColor(order.paymentStatus).bg,
@@ -224,7 +224,7 @@ const Profile: React.FC = () => {
                               </TableCell>
                               <TableCell>
                                 <Chip
-                                  label={fulfilmentLabels[order.orderStatus]}
+                                  label={orderFulfilmentLabel(order)}
                                   size="small"
                                   sx={{
                                     backgroundColor: getOrderStatusColor(order.orderStatus).bg,

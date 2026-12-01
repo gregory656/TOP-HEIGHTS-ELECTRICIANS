@@ -33,7 +33,8 @@ function BusinessDashboard() {
     ['Low stock', products?.filter(p => p.status === 'active' && Number(p.stock) > 0 && Number(p.stock) <= Number(p.lowStockThreshold)).length],
     ['Pending orders', orders?.filter(o => ['pending', 'processing'].includes(o.paymentStatus) && o.orderStatus !== 'cancelled').length],
     ['Paid orders', orders?.filter(isVerifiedSale).length],
-    ['Awaiting dispatch', orders?.filter(o => isVerifiedSale(o) && ['processed', 'ready'].includes(o.orderStatus)).length],
+    ['WhatsApp requests', orders?.filter(o=>o.paymentMethod === 'WHATSAPP' && o.orderStatus === 'pending').length],
+    ['Awaiting dispatch', orders?.filter(o => (isVerifiedSale(o) || o.paymentMethod === 'WHATSAPP') && ['processed', 'ready'].includes(o.orderStatus)).length],
     ['Verified sales (KES)', orders?.filter(isVerifiedSale).reduce((sum, o) => sum + o.totalAmount, 0).toLocaleString('en-KE')],
   ];
   return <><PageMeta title="Business admin" description="Manage products, stock, orders and articles." path="/admin" noindex />
