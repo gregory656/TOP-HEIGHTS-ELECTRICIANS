@@ -41,3 +41,5 @@ export async function uploadImage(kind: 'products' | 'news', file: File) {
   await uploadBytes(object, file, { contentType: file.type });
   return getDownloadURL(object);
 }
+
+export const deleteContent = (kind: 'products' | 'news', id: string, version?: number) => commerceApi(`/admin/${kind}/${encodeURIComponent(id)}/delete`, { version });

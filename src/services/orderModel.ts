@@ -1,5 +1,5 @@
 export type Order = {
-  id: string; orderId: string; userId: string; schemaVersion?: number;
+  id: string; orderId: string; orderReference?: string; archivedFromHistory?: boolean; userId: string; schemaVersion?: number;
   customerInfo: { fullName: string; phone: string; email: string; deliveryAddress: string; landmark?: string };
   items: { productId: string; name: string; price: number; quantity: number; total: number }[];
   subtotal: number; shippingFee: number; totalAmount: number;
@@ -19,7 +19,7 @@ export function normalizeOrder(id: string, input: unknown): Order {
   const paymentStatus = data.paymentStatus === 'paid' && !verified ? 'unverified'
     : ['pending', 'processing', 'paid', 'failed', 'refunded'].includes(string(data.paymentStatus)) ? data.paymentStatus as Order['paymentStatus'] : 'pending';
   return {
-    id, orderId: string(data.orderId) || id, userId: string(data.userId), schemaVersion: Number(data.schemaVersion) || undefined,
+    id, orderId: string(data.orderId) || id, orderReference: string(data.orderReference) || undefined, archivedFromHistory: data.archivedFromHistory === true && !(verified && data.paymentEnvironment === 'live' && paymentStatus === 'paid'), userId: string(data.userId), schemaVersion: Number(data.schemaVersion) || undefined,
     customerInfo: { fullName: string(customer.fullName) || string(data.customerName), email: string(customer.email) || string(data.customerEmail),
       phone: string(customer.phone) || string(data.phone), deliveryAddress: string(customer.deliveryAddress) || string(data.deliveryAddress), landmark: string(customer.landmark) },
     items: (Array.isArray(data.items) ? data.items : []).map(value => { const item = object(value); return {

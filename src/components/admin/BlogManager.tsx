@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { imageUploadsEnabled, saveContent, uploadImage, type BlogPost } from '../../services/contentService';
+import { deleteContent, imageUploadsEnabled, saveContent, uploadImage, type BlogPost } from '../../services/contentService';
 import BlogArticle from '../BlogArticle';
-import { starterGuides } from '../../data/starterGuides';
 import { articleForSave, contentSlug, normalizePost } from '../../services/contentModel';
 
 const blank = (): BlogPost => ({ id: crypto.randomUUID(), title: '', slug: '', excerpt: '', summary: '', content: '', author: 'Top Heights Electricals', category: 'Solar & electrical', tags: [], mediaType: 'image', image: '', videoUrl: '', embedUrl: '', status: 'draft', publishedDate: new Date().toISOString().slice(0, 10), seoTitle: '', seoDescription: '' });
@@ -12,7 +11,6 @@ export default function BlogManager({ posts }: { posts: BlogPost[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const missing = starterGuides.filter(guide => !posts.some(post => post.id === guide.id || post.slug === guide.slug));
   const set = (key: keyof BlogPost, value: unknown) => setForm(current => current ? { ...current, [key]: value } : current);
   async function run(action: () => Promise<void>) { setBusy(true); setError(''); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : 'Could not save article.'); } finally { setBusy(false); } }
   function edit(post = blank()) { setError(''); setPreview(false); const next = normalizePost(post.id, post); if (!post.title && !post.slug) next.slug = ''; setForm(next); }
@@ -27,9 +25,8 @@ export default function BlogManager({ posts }: { posts: BlogPost[] }) {
     <Stack direction="row" gap={2} justifyContent="space-between" flexWrap="wrap"><Typography variant="h5">Blog publishing</Typography><Button variant="contained" onClick={() => edit()}>Add article</Button></Stack>
     {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
     {error && !form && <Alert severity="error">{error}</Alert>}
-    {missing.length > 0 && <Box><Alert severity="info" sx={{ mb: 1 }}>The starter guides are stored in code. Create an editable draft, review it and publish when ready.</Alert><Stack gap={1} direction="row" flexWrap="wrap">{missing.map(post => <Button key={post.id} variant="outlined" onClick={() => edit({ ...post, status: 'draft' })}>Create draft: {post.title}</Button>)}</Stack></Box>}
     {posts.length === 0 && <Typography>No articles yet. Create a draft to get started.</Typography>}
-    {posts.map(post => <Box key={post.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><Stack direction="row" justifyContent="space-between" gap={2}><Box><Typography fontWeight={700}>{post.title}</Typography><Typography variant="body2">{post.status || 'Legacy news — migrate before editing'} · {post.publishedDate}</Typography></Box><Stack direction="row" gap={1}><Button disabled={busy} onClick={() => edit(post)}>Edit / preview</Button><Button color="error" disabled={busy || post.status === 'archived'} onClick={() => { if (window.confirm('Remove this article from the public blog? It will be archived and can be restored in the editor.')) void run(async () => { await saveContent('news', post.id, { ...post, status: 'archived' }); setNotice('Article removed from the public blog. It remains available here as archived.'); }); }}>Remove</Button></Stack></Stack></Box>)}
+    {posts.map(post => <Box key={post.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}><Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={2}><Box sx={{ minWidth:0,overflowWrap:'anywhere' }}><Typography fontWeight={700}>{post.title}</Typography><Typography variant="body2">{post.status || 'Legacy news — migrate before editing'} · {post.publishedDate}</Typography></Box><Stack direction="row" gap={1} flexWrap="wrap"><Button disabled={busy} onClick={() => edit(post)}>Edit / preview</Button><Button color="error" disabled={busy || post.status === 'archived'} onClick={() => { if (window.confirm('Remove this article from the public blog? It will be archived and can be restored in the editor.')) void run(async () => { await saveContent('news', post.id, { ...post, status: 'archived' }); setNotice('Article removed from the public blog. It remains available here as archived.'); }); }}>Archive</Button><Button color="error" aria-label={'Delete '+post.title} disabled={busy} onClick={() => { if (window.confirm('Delete this article from the website and dashboard? A private recovery copy will be kept.')) void run(async () => { await deleteContent('news', post.id, post.version); setNotice('Article deleted. A private recovery copy was kept.'); }); }}>Delete</Button></Stack></Stack></Box>)}
     <Dialog open={!!form} onClose={() => !busy && setForm(null)} maxWidth="md" fullWidth>
       <DialogTitle>{form?.version ? 'Edit article' : 'Create article'}</DialogTitle><DialogContent>{error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}{form && (preview ? <><Alert severity="info" sx={{ mb: 2 }}>Private preview. Choose Save draft to keep it private or Publish article to make it public.</Alert><BlogArticle post={form} /></> : <Stack spacing={2} sx={{ pt: 1 }}>
         <TextField label="Title" required value={form.title} onChange={e => { const title = e.target.value; setForm({ ...form, title, slug: !form.slug || form.slug === contentSlug(form.title) ? contentSlug(title) : form.slug }); }} />
