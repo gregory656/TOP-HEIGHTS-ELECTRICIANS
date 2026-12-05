@@ -98,3 +98,8 @@ export function fulfilmentChange(order: Record<string, unknown>, next: unknown) 
   if (next === order.orderStatus) return;
   if (typeof next !== 'string' || !transitions[String(order.orderStatus)]?.includes(next)) reject('Invalid fulfilment transition.', 409);
 }
+
+export function formatOrderReference(number: number) {
+  if (!Number.isSafeInteger(number) || number < 1) reject('Order reference counter needs attention.',503);
+  return 'TH'+String(number).padStart(3,'0');
+}

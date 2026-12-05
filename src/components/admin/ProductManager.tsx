@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import type { Product } from '../../data/products';
-import { adjustInventory, imageUploadsEnabled, saveContent, uploadImage } from '../../services/contentService';
+import { adjustInventory, deleteContent, imageUploadsEnabled, saveContent, uploadImage } from '../../services/contentService';
 import ProductImage from '../ProductImage';
 import History from './History';
-import { products as catalogue } from '../../data/products';
-import { catalogueDraft, contentSlug } from '../../services/contentModel';
+import { contentSlug } from '../../services/contentModel';
 
 const blank = (): Product => ({ id: crypto.randomUUID(), name: '', slug: '', sku: '', price: 0, category: '', image: '', images: [], description: '', details: '', specifications: [], stock: 0, lowStockThreshold: 5, status: 'draft', published: false, featured: false });
 export default function ProductManager({ products }: { products: Product[] }) {
@@ -22,18 +21,16 @@ export default function ProductManager({ products }: { products: Product[] }) {
   async function run(action: () => Promise<void>) { setBusy(true); setError(''); try { await action(); } catch (e) { setError(e instanceof Error ? e.message : 'Could not save.'); } finally { setBusy(false); } }
   const set = (key: keyof Product, value: unknown) => setForm(current => current ? { ...current, [key]: value } : current);
   const currentStock = products.find(p => p.id === stockProduct?.id) || stockProduct;
-  const existingIds = new Set(products.map(p => String(p.id)));
-  const missing = catalogue.filter(p => !existingIds.has(String(p.id)) && !products.some(saved => saved.slug === (p.slug || contentSlug(p.name))));
   return <Stack spacing={2}>
     <Stack direction="row" gap={2} flexWrap="wrap" justifyContent="space-between"><Typography variant="h5">Products</Typography><Button variant="contained" onClick={() => edit()}>Add product</Button></Stack>
+    {error && !form && !stockProduct && <Alert severity="error">{error}</Alert>}
     {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
     <TextField label="Search name, SKU or category" value={search} onChange={e => setSearch(e.target.value)} size="small" />
     {products.length === 0 && <Typography>No products yet. Add your first product as a draft.</Typography>}
-    {missing.length > 0 && <Box><Alert severity="info" sx={{ mb: 1 }}>These catalogue items are stored in code. Create an editable draft, review the price and actual stock, then publish it.</Alert><Stack direction="row" gap={1} flexWrap="wrap">{missing.map(p => <Button key={p.id} variant="outlined" onClick={() => edit(catalogueDraft(p))}>Create draft: {p.name}</Button>)}</Stack></Box>}
     {products.filter(p => `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(search.toLowerCase())).map(p => <Box key={p.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1}>
         <Box><Typography fontWeight={700}>{p.name}</Typography><Typography variant="body2">{p.sku} · KES {p.price.toLocaleString()} · {p.stock ?? 0} available</Typography><Typography variant="caption">{p.status || 'Needs migration'} · {p.published ? 'Published' : 'Private'}{Number(p.stock) <= Number(p.lowStockThreshold) ? ' · Low stock' : ''}</Typography></Box>
-        <Stack direction="row" gap={1}><Button onClick={() => edit(p)}>Edit / preview</Button><Button onClick={() => { setError(''); setStockProduct(p); setAdjustment({ type: 'stock_in', quantity: 1, note: '', requestId: crypto.randomUUID() }); }}>Adjust stock</Button></Stack>
+        <Stack direction="row" gap={1} flexWrap="wrap"><Button disabled={busy} onClick={() => edit(p)}>Edit / preview</Button><Button disabled={busy} onClick={() => { setError(''); setStockProduct(p); setAdjustment({ type: 'stock_in', quantity: 1, note: '', requestId: crypto.randomUUID() }); }}>Adjust stock</Button><Button color="error" aria-label={'Delete '+p.name} disabled={busy} onClick={() => { if (window.confirm('Delete this product from the website and dashboard? A private recovery copy will be kept. Open orders must be resolved first.')) void run(async () => { await deleteContent('products', String(p.id), p.version); setNotice('Product deleted. A private recovery copy was kept.'); }); }}>Delete</Button></Stack>
       </Stack>
     </Box>)}
     <Dialog open={!!form} onClose={() => !busy && setForm(null)} fullWidth maxWidth="md">

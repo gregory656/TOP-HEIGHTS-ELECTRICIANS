@@ -23,7 +23,7 @@ export default function CheckoutSidebar({ open, onClose }: { open:boolean; onClo
     lock.current=true;setBusy(true);setError('');
     try {
       const quote=await createOrderWithItems({userId:user.uid,...form,paymentMethod:'WHATSAPP',items:cartItems.map(item=>({productId:item.productId,quantity:item.quantity}))});
-      const url=whatsappOrderUrl({orderId:quote.orderId,items:quote.items,subtotal:quote.subtotal,customerInfo:{fullName:form.fullName,email:form.email,phone:form.phone,deliveryAddress:form.address,landmark:form.landmark}});
+      const url=whatsappOrderUrl({orderId:quote.orderId,orderReference:quote.orderReference,items:quote.items,subtotal:quote.subtotal,customerInfo:{fullName:form.fullName,email:form.email,phone:form.phone,deliveryAddress:form.address,landmark:form.landmark}});
       setSaved({quote,url});setStep('saved');
     }catch(e){setError(e instanceof Error?e.message:'Could not save your request. Please try again.');}
     finally{lock.current=false;setBusy(false);}
@@ -42,7 +42,7 @@ export default function CheckoutSidebar({ open, onClose }: { open:boolean; onClo
       <Typography fontWeight={700}>Items total: {money(cartTotal)}</Typography><Button type="submit" variant="contained" size="large" disabled={busy}>{busy?'Saving request...':'Prepare WhatsApp order'}</Button><Button disabled={busy} onClick={()=>setStep('cart')}>Back to cart</Button>
     </Stack></Box>}
     {step==='saved'&&saved&&<Stack spacing={2}>
-      <Alert severity="success">Request saved - awaiting shop confirmation.</Alert><Typography variant="body2" sx={{overflowWrap:'anywhere'}}>Reference: {saved.quote.orderId}</Typography>
+      <Alert severity="success">Request saved - awaiting shop confirmation.</Alert><Typography variant="body2" sx={{overflowWrap:'anywhere'}}>Reference: {saved.quote.orderReference || saved.quote.orderId}</Typography>
       {saved.quote.items.map(item=><Typography key={item.productId}>{item.quantity} x {item.name} - {money(item.total)}</Typography>)}<Divider/><Typography variant="h6">Items total: {money(saved.quote.subtotal)}</Typography><Typography>Delivery and payment will be agreed with the shop. Stock is not reserved until the shop accepts your request.</Typography><Alert severity="info">Open WhatsApp and tap Send. Opening the message does not send it automatically or confirm the order. Your name, phone and delivery details are included in the WhatsApp link.</Alert>
       <Button component="a" href={saved.url} target="_blank" rel="noopener noreferrer" variant="contained" size="large" startIcon={<WhatsApp/>}>Send order on WhatsApp</Button><Button component={RouterLink} to="/profile" onClick={close}>View My Orders</Button><Button onClick={()=>{clearCart();close();}}>Finish and clear cart</Button>
     </Stack>}

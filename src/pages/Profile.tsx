@@ -202,7 +202,7 @@ const Profile: React.FC = () => {
                         <TableBody>
                           {orders.map((order) => (
                             <TableRow key={order.id} hover>
-                              <TableCell sx={{ fontWeight: 600 }} title={order.orderId}>{order.orderId.substring(0, 12)}…</TableCell>
+                              <TableCell sx={{ fontWeight: 600 }} title={order.orderReference || order.orderId}>{order.orderReference || (order.orderId.substring(0, 12)+'…')}</TableCell>
                               <TableCell>
                                 {order.items.map((item, idx) => (
                                   <Typography key={idx} variant="body2">

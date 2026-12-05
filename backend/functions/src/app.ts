@@ -3,7 +3,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { randomUUID } from 'node:crypto';
 import { FieldValue, Firestore } from 'firebase-admin/firestore';
-import { checkoutUrl, CommerceError, digest, fulfilmentChange, parseOrder, priceOrder, record, reject, validChallenge, verifyInvoice } from './commerce';
+import { checkoutUrl, CommerceError, digest, fulfilmentChange, formatOrderReference, parseOrder, priceOrder, record, reject, validChallenge, verifyInvoice } from './commerce';
 import type { PaymentProvider } from './intasend';
 import { managementRoutes } from './management';
 import { renderPage } from './seo';
@@ -52,6 +52,7 @@ export function createCommerceApp(deps: CommerceDependencies) {
       if (!adminAllowed) reject('Order not found.', 404);
       await requireAdmin(uid);
     }
+    if (order.archivedFromHistory === true && !(order.paymentVerified === true && order.paymentStatus === 'paid' && mode === 'live')) reject('This test order was archived. Start a new checkout.',410);
     if (order.schemaVersion !== 2) reject('This older order needs the shop to verify its payment manually.', 409);
     if (order.paymentEnvironment !== mode) reject('This order belongs to a different payment environment.', 409);
     return { uid, orderId, reference, order };
@@ -88,7 +89,7 @@ export function createCommerceApp(deps: CommerceDependencies) {
       if (!paid) tx.set(sessionRef, { invoiceId: invoice.invoiceId }, { merge: true });
       tx.set(auditRef, { orderId, invoiceId: invoice.invoiceId, currency: 'KES', amount: fresh.totalAmount,
         paymentEnvironment: mode, state: auditSnap.data()?.state === 'COMPLETE' ? 'COMPLETE' : invoice.state, updatedAt: stamp() }, { merge: true });
-      const update: Record<string, unknown> = { paymentStatus: status, updatedAt: stamp() };
+      const update: Record<string, unknown> = { paymentStatus: status, updatedAt: stamp(), ...(status === 'paid' && mode === 'live' ? { archivedFromHistory: false } : {}) };
       if (!paid) update.invoiceId = invoice.invoiceId;
       if (settling) {
         Object.assign(update, { paymentVerified: true, paidAt: stamp(), orderStatus: fresh.orderStatus === 'cancelled' ? 'cancelled' : 'processed',
@@ -144,19 +145,23 @@ export function createCommerceApp(deps: CommerceDependencies) {
         if (existing.data()?.requestFingerprint !== fingerprint) reject('Checkout details changed. Start a new order.', 409);
         return existing.data()!;
       }
-      const [settings, ...catalogue] = await Promise.all([
-        tx.get(db.doc('settings/global')), ...request.items.map(item => tx.get(db.doc(`products/${item.productId}`))),
+      const [settings, counter, ...catalogue] = await Promise.all([
+        tx.get(db.doc('settings/global')), tx.get(db.doc('counters/orderReferences')), ...request.items.map(item => tx.get(db.doc(`products/${item.productId}`))),
       ]);
       const shipping = request.paymentMethod === 'WHATSAPP' ? 0 : settings.data()?.shippingFee;
       if (shipping === undefined) reject('Delivery pricing is not configured yet. Please contact the shop.', 503);
       const quote = priceOrder(request, catalogue.map(p => p.data()!), shipping);
-      const data = { schemaVersion: 2, userId: uid, orderId, requestFingerprint: fingerprint,
+      const previousNumber = counter.data()?.lastNumber ?? 0;
+      if (!Number.isSafeInteger(previousNumber) || previousNumber < 0 || previousNumber >= Number.MAX_SAFE_INTEGER) reject('Order reference counter needs attention.',503);
+      const orderReference = formatOrderReference(previousNumber + 1);
+      tx.set(db.doc('counters/orderReferences'), { lastNumber: previousNumber + 1, updatedAt: stamp() }, { merge: true });
+      const data = { schemaVersion: 2, userId: uid, orderId, orderReference, archivedFromHistory: false, requestFingerprint: fingerprint,
         customerInfo: request.customerInfo, paymentMethod: request.paymentMethod, ...quote, ...(request.paymentMethod === 'WHATSAPP' ? { deliveryPricing: 'to_confirm' } : {}),
         paymentStatus: 'pending', paymentVerified: false, paymentEnvironment: mode, orderStatus: 'pending', inventoryStatus: 'not_deducted', createdAt: stamp(), updatedAt: stamp() };
       tx.create(ref, data);
       return data;
     });
-    res.json({ orderId, items: order.items, subtotal: order.subtotal, shippingFee: order.shippingFee,
+    res.json({ orderId, orderReference: (order as { orderReference?: string }).orderReference, archivedFromHistory: order.archivedFromHistory === true, items: order.items, subtotal: order.subtotal, shippingFee: order.shippingFee,
       totalAmount: order.totalAmount, paymentEnvironment: order.paymentEnvironment, paymentStatus: order.paymentStatus, orderStatus: order.orderStatus });
   }));
 
@@ -238,6 +243,7 @@ export function createCommerceApp(deps: CommerceDependencies) {
       const snap = await tx.get(ref);
       if (!snap.exists) reject('Order not found.', 404);
       const order = snap.data()!;
+      if (order.archivedFromHistory === true) reject('Archived test orders cannot be fulfilled.',409);
       if (order.paymentEnvironment !== mode) reject('This order belongs to a different payment environment.', 409);
       fulfilmentChange(order, next);
       if (order.orderStatus === next) return;

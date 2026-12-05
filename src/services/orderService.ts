@@ -13,7 +13,7 @@ async function api<T>(path: string, body: unknown = {}, method = 'POST'): Promis
   if (!response.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not confirm the order. Please check its status before trying again.');
   return data as T;
 }
-export type OrderQuote = { orderId: string; items: Order['items']; subtotal: number; shippingFee: number; totalAmount: number; paymentEnvironment: Order['paymentEnvironment']; paymentStatus: Order['paymentStatus']; orderStatus?: Order['orderStatus'] };
+export type OrderQuote = { orderId: string; orderReference?: string; archivedFromHistory?: boolean; items: Order['items']; subtotal: number; shippingFee: number; totalAmount: number; paymentEnvironment: Order['paymentEnvironment']; paymentStatus: Order['paymentStatus']; orderStatus?: Order['orderStatus'] };
 export async function createOrderWithItems(params: {
   userId: string; fullName: string; email: string; phone: string; address: string; landmark?: string; paymentMethod: 'MPESA' | 'WHATSAPP';
   items: { productId: string; quantity: number }[];
@@ -31,7 +31,7 @@ export async function createOrderWithItems(params: {
   let quote = await api<OrderQuote>('/orders', { ...payload, idempotencyKey: saved.idempotencyKey });
   // Webhooks can finish an order without a browser refresh. A later identical purchase
   // must receive a new order rather than reusing the already-paid checkout reference.
-  if (quote.paymentStatus === 'paid' || quote.orderStatus === 'cancelled' || (params.paymentMethod === 'WHATSAPP' && quote.orderStatus && quote.orderStatus !== 'pending')) {
+  if (quote.archivedFromHistory === true || quote.paymentStatus === 'paid' || quote.orderStatus === 'cancelled' || (params.paymentMethod === 'WHATSAPP' && quote.orderStatus && quote.orderStatus !== 'pending')) {
     saved = { fingerprint, idempotencyKey: crypto.randomUUID() };
     sessionStorage.setItem(storageKey, JSON.stringify(saved));
     quote = await api<OrderQuote>('/orders', { ...payload, idempotencyKey: saved.idempotencyKey });
@@ -59,7 +59,7 @@ function subscribe(userId: string | null, callback: (orders: Order[]) => void, o
   const orders = collection(db, 'orders');
   // Sorting locally avoids an undeployed composite-index dependency for customer history.
   return onSnapshot(userId ? query(orders, where('userId', '==', userId)) : orders, snapshot => {
-    callback(snapshot.docs.map(doc => normalizeOrder(doc.id, doc.data())).sort((a, b) => orderTime(b.createdAt) - orderTime(a.createdAt)));
+    callback(snapshot.docs.map(doc => normalizeOrder(doc.id, doc.data())).filter(order => !order.archivedFromHistory).sort((a, b) => orderTime(b.createdAt) - orderTime(a.createdAt)));
   }, error => { callback([]); onError?.(error); });
 }
 export const subscribeToUserOrders = (userId: string, callback: (orders: Order[]) => void, onError?: (error: Error) => void) => subscribe(userId, callback, onError);
