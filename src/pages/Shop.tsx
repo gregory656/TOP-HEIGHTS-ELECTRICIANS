@@ -55,7 +55,7 @@ const Shop: React.FC = () => {
   const [compareIds, setCompareIds] = useState<Array<string | number>>([]);
   const [compareOpen, setCompareOpen] = useState(false);
 
-  const itemsPerPage = 8;
+  const itemsPerPage = 12;
 
   // Filter and sort products
   const filteredProducts = useMemo(() => {
@@ -101,9 +101,10 @@ const Shop: React.FC = () => {
 
   // Pagination
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const page = Math.min(currentPage, Math.max(1, totalPages));
   const paginatedProducts = filteredProducts.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    (page - 1) * itemsPerPage,
+    page * itemsPerPage
   );
   const compareProducts = products.filter(product => compareIds.includes(product.id));
   const toggleCompare = (product: Product) => setCompareIds(current => current.includes(product.id) ? current.filter(id => id !== product.id) : current.length < 3 ? [...current, product.id] : current);
@@ -305,7 +306,8 @@ const Shop: React.FC = () => {
               <Box sx={{ display: 'flex', justifyContent: 'center', mt: 6 }}>
                 <Pagination
                   count={totalPages}
-                  page={currentPage}
+                  page={page}
+                  aria-label="Shop pages"
                   onChange={(_, value) => setCurrentPage(value)}
                   color="primary"
                   size={isMobile ? 'small' : 'medium'}
@@ -382,7 +384,7 @@ const Shop: React.FC = () => {
         </Typography>
         <Slider
           value={[priceRange[0], Math.min(priceRange[1], priceMaximum)]}
-          onChange={(_, value) => setPriceRange(value as number[])}
+          onChange={(_, value) => { setPriceRange(value as number[]); setCurrentPage(1); }}
           valueLabelDisplay="auto"
           min={0}
           max={priceMaximum}
