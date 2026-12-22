@@ -28,7 +28,7 @@ import {
 import type { SelectChangeEvent } from '@mui/material/Select';
 import { Search, FilterList, Close, Sort, CompareArrows, WhatsApp } from '@mui/icons-material';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useProducts } from '../hooks/useProducts';
 import PageMeta from '../components/PageMeta';
 import { orderTime } from '../services/orderModel';
@@ -45,7 +45,9 @@ const Shop: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCategory = searchParams.get('category') || 'All';
+  const setSelectedCategory = (category: string) => setSearchParams(current => { const next = new URLSearchParams(current); if (category === 'All') next.delete('category'); else next.set('category', category); return next; }, { replace: true });
   const [sortBy, setSortBy] = useState('name');
   const [priceRange, setPriceRange] = useState<number[]>([0, Number.MAX_SAFE_INTEGER]);
   const [currentPage, setCurrentPage] = useState(1);
