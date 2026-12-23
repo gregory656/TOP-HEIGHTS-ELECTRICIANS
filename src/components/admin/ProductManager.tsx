@@ -25,11 +25,12 @@ export default function ProductManager({ products }: { products: Product[] }) {
     <Stack direction="row" gap={2} flexWrap="wrap" justifyContent="space-between"><Typography variant="h5">Products</Typography><Button variant="contained" onClick={() => edit()}>Add product</Button></Stack>
     {error && !form && !stockProduct && <Alert severity="error">{error}</Alert>}
     {notice && <Alert severity="success" onClose={() => setNotice('')}>{notice}</Alert>}
+    <Alert severity="info">Homepage: edit a product, tick “Featured on home page”, then save it as published. Up to six published featured products appear, ordered by name. Untick it to remove it from that section.</Alert>
     <TextField label="Search name, SKU or category" value={search} onChange={e => setSearch(e.target.value)} size="small" />
     {products.length === 0 && <Typography>No products yet. Add your first product as a draft.</Typography>}
     {products.filter(p => `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(search.toLowerCase())).map(p => <Box key={p.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1}>
-        <Box><Typography fontWeight={700}>{p.name}</Typography><Typography variant="body2">{p.sku} · KES {p.price.toLocaleString()} · {p.stock ?? 0} available</Typography><Typography variant="caption">{p.status || 'Needs migration'} · {p.published ? 'Published' : 'Private'}{Number(p.stock) <= Number(p.lowStockThreshold) ? ' · Low stock' : ''}</Typography></Box>
+        <Box><Typography fontWeight={700}>{p.name}</Typography><Typography variant="body2">{p.sku} · KES {p.price.toLocaleString()} · {p.stock ?? 0} available</Typography><Typography variant="caption">{p.featured ? 'Featured on home page · ' : ''}{p.status || 'Needs migration'} · {p.published ? 'Published' : 'Private'}{Number(p.stock) <= Number(p.lowStockThreshold) ? ' · Low stock' : ''}</Typography></Box>
         <Stack direction="row" gap={1} flexWrap="wrap"><Button disabled={busy} onClick={() => edit(p)}>Edit / preview</Button><Button disabled={busy} onClick={() => { setError(''); setStockProduct(p); setAdjustment({ type: 'stock_in', quantity: 1, note: '', requestId: crypto.randomUUID() }); }}>Adjust stock</Button><Button color="error" aria-label={'Delete '+p.name} disabled={busy} onClick={() => { if (window.confirm('Delete this product from the website and dashboard? A private recovery copy will be kept. Open orders must be resolved first.')) void run(async () => { await deleteContent('products', String(p.id), p.version); setNotice('Product deleted. A private recovery copy was kept.'); }); }}>Delete</Button></Stack>
       </Stack>
     </Box>)}
