@@ -4,10 +4,10 @@ import ImageNotSupportedOutlined from '@mui/icons-material/ImageNotSupportedOutl
 import type { Product } from '../data/products';
 import { publicAsset } from '../utils/publicAsset';
 
-export default function ProductImage({ product, large = false }: { product: Product; large?: boolean }) {
+export default function ProductImage({ product, large = false, square = false }: { product: Product; large?: boolean; square?: boolean }) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const src = publicAsset(product.image);
-  const dimensions = large ? { aspectRatio: '4 / 3', width: '100%' } : { height: 220, width: '100%' };
+  const dimensions = large ? { aspectRatio: '4 / 3', width: '100%' } : square ? { aspectRatio: '1', width: '100%' } : { height: 220, width: '100%' };
 
   if (failedSource === src) {
     return (
