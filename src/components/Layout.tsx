@@ -127,7 +127,7 @@ const Layout: React.FC = () => {
   const sidebarProps = { activePath, categories, expanded, onToggle: toggleGroup, onNavigate: () => setMobileOpen(false) };
 
   return <Box className="site-app" sx={{ minHeight: '100vh' }}>
-    <Backdrop sx={{ zIndex: theme => theme.zIndex.drawer + 5, color: '#1a73e8', bgcolor: 'rgba(255,255,255,.92)' }} open={authLoading}><SiteLoader label="Loading your account…" /></Backdrop>
+    <Backdrop sx={{ zIndex: theme => theme.zIndex.drawer + 5, color: '#1a73e8', bgcolor: 'rgba(255,255,255,.92)' }} open={authLoading}><SiteLoader label="Loading your accountâ€¦" /></Backdrop>
     <AppBar position="sticky" elevation={0} className="help-app-header">
       <Toolbar className="help-app-toolbar">
         <IconButton className="help-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><MenuIcon /></IconButton>
