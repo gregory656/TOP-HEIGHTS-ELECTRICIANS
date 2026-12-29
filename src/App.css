@@ -296,6 +296,24 @@ a:hover,.MuiLink-root:hover{text-decoration:underline}
 .site-footer-bottom{border-color:var(--page-border)}
 @media(max-width:900px){.help-brand{flex:0 1 220px}.help-menu-button.MuiIconButton-root{display:inline-flex}.help-desktop-sidebar{display:none}.help-page-main,.help-page-main.help-admin-main{width:100%;margin-left:0}.help-admin-shell .MuiBox-root[style*="position: fixed"]{display:none!important}.help-app-toolbar.MuiToolbar-root{gap:8px;padding:0 10px!important}.help-search-wrap{max-width:none}.help-account-button.MuiButton-root{max-width:120px;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:650px){.help-brand{flex:0 0 auto}.help-brand span{display:none}.help-brand img{width:34px;height:34px}.help-app-toolbar.MuiToolbar-root{gap:4px}.help-search-wrap{min-width:60px}.help-search-wrap .MuiOutlinedInput-root{height:38px}.help-search-wrap input{font-size:14px}.help-cart-button.MuiIconButton-root{padding:6px}.help-sign-in.MuiButton-root{padding:6px;font-size:14px}.help-quote-button.MuiButton-root{padding:7px 9px;font-size:13px}.old-home-content{padding:16px}.old-home-hero{grid-template-columns:1fr;gap:14px;padding-top:8px}.old-home-hero h1{font-size:30px!important}.old-home-hero-image{max-height:300px}.old-home-service-grid{grid-template-columns:1fr;gap:18px}.old-home-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.old-home-products .featured-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.old-home-section-heading{align-items:flex-start;flex-direction:column}.old-home-blog-list img{width:88px;height:64px;flex-basis:88px}.old-home-blog-list a{gap:10px}.old-home-blog-list strong{font-size:14px}.old-text-column{padding-left:16px;padding-right:16px}.site-footer-columns{grid-template-columns:1fr}}
+
+.review-page{padding-top:56px;padding-bottom:64px;min-height:calc(100vh - 160px)}
+.review-page h1{font-size:clamp(30px,4vw,38px);font-weight:650;letter-spacing:-.02em}
+.review-prompt{position:fixed;right:24px;bottom:24px;z-index:1200;width:min(360px,calc(100vw - 32px));padding:18px 18px 16px;border:1px solid var(--page-border,#dadce0);border-radius:12px;background:#fff;color:var(--page-text,#202124);box-shadow:0 8px 28px rgba(32,33,36,.14)}
+.review-prompt h2{margin:0 34px 4px 0;font-size:17px;font-weight:650;line-height:1.4}
+.review-prompt-copy{margin:0;color:var(--muted,#5f6368);font-size:14px}
+.review-prompt-close.MuiIconButton-root{position:absolute;right:8px;top:8px;color:var(--muted,#5f6368)}
+.review-prompt-actions{display:flex;align-items:center;gap:8px;margin-top:14px}
+.review-prompt-actions .MuiButton-contained{background:#1a73e8;color:#fff;text-transform:none;font-weight:600}
+.review-prompt-actions .MuiButton-contained:hover{background:#1558b0}
+.review-prompt-actions .MuiButton-text{color:#1a73e8;text-transform:none;font-weight:600}
+.review-sidebar-stars{display:inline-flex;align-items:center;flex:0 0 38px;width:38px;color:#fbbc04}
+.review-sidebar-stars .MuiSvgIcon-root{font-size:15px}
+@media(max-width:600px){.review-page{padding-top:36px;padding-bottom:48px}.review-prompt{right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:calc(100vw - 24px);padding:15px 16px 14px}}
+.app-intro{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;background:#071b13}
+.app-intro-video{display:block;width:100%;height:100%;object-fit:contain;background:#071b13}
+.app-intro-skip{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));min-height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:rgba(255,255,255,.94);color:#14231b;font:600 14px Inter,"Aptos",system-ui,sans-serif;cursor:pointer}
+.app-intro-skip:focus-visible{outline:3px solid #fbbc04;outline-offset:3px}
 @media(max-width:390px){.help-menu-button.MuiIconButton-root{padding:4px}.help-brand{display:none}.help-app-toolbar.MuiToolbar-root{gap:2px}.help-search-wrap{min-width:40px}.help-quote-button.MuiButton-root{font-size:12px;padding:6px}}
 
 /* Long-form article reading layout and shell spacing */

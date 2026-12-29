@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AppBar, Backdrop, Badge, Box, Button, Collapse, Drawer, IconButton,
   InputAdornment, List, ListItemButton, ListItemText, Menu, MenuItem,
@@ -8,6 +8,7 @@ import {
   ArticleOutlined, Close, ElectricalServicesOutlined, ExpandLess, ExpandMore,
   HomeOutlined, InfoOutlined, Menu as MenuIcon, Search as SearchIcon,
   ShoppingBagOutlined, AdminPanelSettingsOutlined, SchoolOutlined,
+  Star,
 } from '@mui/icons-material';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -24,6 +25,7 @@ import { QuoteWizard } from './SolarExperiences';
 import BrandLogo from './BrandLogo';
 import SiteLoader from './SiteLoader';
 import PrivacyConsent from './PrivacyConsent';
+import ReviewPrompt from './ReviewPrompt';
 
 const adminNavItems: NavItem[] = [
   { text: 'Home', icon: <HomeOutlined />, path: '/' },
@@ -76,6 +78,10 @@ function SidebarNav({
       </Collapse>
       <ListItemButton component={Link} to="/blog" selected={activePath === '/blog'} onClick={onNavigate}><ListItemText primary="Blog" /></ListItemButton>
       <ListItemButton component={Link} to="/about" selected={activePath === '/about'} onClick={onNavigate}><ListItemText primary="About" /></ListItemButton>
+      <ListItemButton component={Link} to="/review" selected={activePath === '/review'} onClick={onNavigate}>
+        <ListItemText primary="Rate us" />
+        <Box className="review-sidebar-stars" aria-hidden="true"><Star /><Star /><Star /></Box>
+      </ListItemButton>
       <ListItemButton component={Link} to="/privacy" selected={activePath === '/privacy'} onClick={onNavigate}><ListItemText primary="Privacy" /></ListItemButton>
     </List>
   </Box>;
@@ -121,7 +127,7 @@ const Layout: React.FC = () => {
   const sidebarProps = { activePath, categories, expanded, onToggle: toggleGroup, onNavigate: () => setMobileOpen(false) };
 
   return <Box className="site-app" sx={{ minHeight: '100vh' }}>
-    <Backdrop sx={{ zIndex: theme => theme.zIndex.drawer + 5, color: '#1a73e8', bgcolor: 'rgba(255,255,255,.92)' }} open={authLoading}><SiteLoader label="Loading your account…" /></Backdrop>
+    <Backdrop sx={{ zIndex: theme => theme.zIndex.drawer + 5, color: '#1a73e8', bgcolor: 'rgba(255,255,255,.92)' }} open={authLoading}><SiteLoader label="Loading your account�" /></Backdrop>
     <AppBar position="sticky" elevation={0} className="help-app-header">
       <Toolbar className="help-app-toolbar">
         <IconButton className="help-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><MenuIcon /></IconButton>
@@ -157,6 +163,7 @@ const Layout: React.FC = () => {
     <CheckoutSidebar open={checkoutOpen} onClose={() => setCheckoutOpen(false)} />
     <QuoteWizard />
     <PrivacyConsent />
+    <ReviewPrompt suppressed={loginModalOpen || checkoutOpen} />
   </Box>;
 };
 
