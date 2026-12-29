@@ -99,15 +99,18 @@ const Layout: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [posts, setPosts] = useState<BlogPost[]>(starterGuides);
   const [expanded, setExpanded] = useState({ services: true, shop: true });
+  const currentRoute = `${location.pathname}${location.search}`;
+  const [previousRoute, setPreviousRoute] = useState(currentRoute);
   const isAdminArea = ['/admin', '/admin-dashboard', '/student-dashboard', '/profile'].some(path => location.pathname.startsWith(path));
   const adminAccess = !authLoading && user?.role === 'admin';
   const activePath = location.pathname.startsWith('/shop/') ? '/shop' : location.pathname.startsWith('/blog/') ? '/blog' : location.pathname;
 
   useEffect(() => subscribePosts(items => setPosts(items), () => undefined), []);
-  useEffect(() => {
+  if (previousRoute !== currentRoute) {
+    setPreviousRoute(currentRoute);
     setMobileOpen(false);
     setSearchOpen(false);
-  }, [location.pathname, location.search]);
+  }
 
   const categories = useMemo(() => [...new Set(products.map(product => product.category).filter(Boolean))].sort(), [products]);
   const searchResults = useMemo<SearchResult[]>(() => {
