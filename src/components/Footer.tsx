@@ -38,6 +38,7 @@ const Footer: React.FC = () => {
             <Link to="/shop">Solar Shop</Link>
             <Link to="/blog">Blog</Link>
             <Link to="/about">About Top Heights</Link>
+            <Link to="/review">Rate us</Link>
           </nav>
           <nav aria-label="Social media">
             {socialLinks.map(item => <a key={item.label} href={item.url} target="_blank" rel="noopener noreferrer">{item.label}</a>)}
