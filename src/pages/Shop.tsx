@@ -27,7 +27,6 @@ import {
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import { Search, FilterList, Close, Sort, CompareArrows, WhatsApp } from '@mui/icons-material';
-import { motion } from 'framer-motion';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useProducts } from '../hooks/useProducts';
 import PageMeta from '../components/PageMeta';
@@ -126,7 +125,7 @@ const Shop: React.FC = () => {
   };
 
   return (
-    <Box>
+    <Box className="old-shop">
       <PageMeta title="Solar & electrical shop" description="Shop published solar panels, batteries, inverters and electrical products from Top Heights Electricals." path="/shop" />
       {/* Header */}
       <Box
@@ -136,12 +135,8 @@ const Shop: React.FC = () => {
           borderBottom: '1px solid #E4EFE8',
         }}
       >
-        <Container maxWidth="lg">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
+        <Container maxWidth="lg" className="old-shop-column">
+            <Box component="nav" aria-label="Breadcrumb" className="old-breadcrumb"><Link to="/">Home</Link><span aria-hidden="true">›</span><span>Shop</span></Box>
             <Typography variant="h1" sx={{ mb: 1 }}>
               Solar equipment, chosen with confidence.
             </Typography>
@@ -149,11 +144,10 @@ const Shop: React.FC = () => {
               Explore the current catalogue. Need help choosing? Our team can guide you through the options and system compatibility.
             </Typography>
             <Button component="a" href="https://wa.me/254711343412?text=Hello%20Top%20Heights%2C%20I%27d%20like%20help%20choosing%20solar%20equipment." target="_blank" rel="noreferrer" startIcon={<WhatsApp/>} sx={{mt:2}}>Help me choose</Button>
-          </motion.div>
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ py: 4 }}>
+      <Container maxWidth="lg" className="old-shop-column" sx={{ py: 4 }}>
         {loading && <Typography>Loading products…</Typography>}
         {/* Filters Bar */}
         <Box
@@ -285,21 +279,16 @@ const Shop: React.FC = () => {
         {paginatedProducts.length > 0 ? (
           <>
             <Grid container spacing={{ xs: 1.5, sm: 2, md: 3 }}>
-              {paginatedProducts.map((product, index) => (
+              {paginatedProducts.map((product) => (
                 <Grid size={{ xs: 6, sm: 4, md: 3 }} key={product.id}>
-                  <motion.div
-                    style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: index * 0.05 }}
-                  >
+                  <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                     <ProductCard
                       variant="compact"
                       product={product}
                       onOrder={handleOrder}
                     />
                     <Button fullWidth size="small" startIcon={<CompareArrows/>} aria-pressed={compareIds.includes(product.id)} onClick={()=>toggleCompare(product)} sx={{ mt: 0.5, fontSize: { xs: '0.65rem', sm: '0.75rem' }, minHeight: 44 }}>{compareIds.includes(product.id)?'Added to compare':'Compare products'}</Button>
-                  </motion.div>
+                  </Box>
                 </Grid>
               ))}
             </Grid>

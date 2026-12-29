@@ -101,9 +101,9 @@ const PremiumSidebar: React.FC<PremiumSidebarProps> = ({
       initial={false}
       sx={{
         position: 'fixed',
-        top: 0,
+        top: 'var(--help-header-height, 64px)',
         left: 0,
-        height: '100vh',
+        height: 'calc(100vh - var(--help-header-height, 64px))',
         background: '#FFFFFF',
         borderRight: '1px solid #E4EFE8',
         boxShadow: '8px 0 30px rgba(25, 58, 42, 0.06)',

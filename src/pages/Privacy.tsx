@@ -1,10 +1,11 @@
-import { Button, Container, Link as MuiLink, Stack, Typography } from '@mui/material';
+import { Box, Button, Container, Link as MuiLink, Stack, Typography } from '@mui/material';
 import PageMeta from '../components/PageMeta';
 import Footer from '../components/Footer';
+import { Link as RouterLink } from 'react-router-dom';
 
 export default function Privacy() {
   return <><PageMeta title="Privacy policy" description="How Top Heights handles account, order and website privacy choices." path="/privacy" />
-    <Container maxWidth="md" sx={{ py: { xs: 5, md: 8 } }}><Stack spacing={3}>
+    <Container maxWidth="lg" className="old-text-column old-privacy" sx={{ py: { xs: 4, md: 6 } }}><Box component="nav" aria-label="Breadcrumb" className="old-breadcrumb"><RouterLink to="/">Home</RouterLink><span aria-hidden="true">›</span><span>Privacy</span></Box><Stack spacing={3}>
       <Typography variant="overline" color="primary">Last updated: 1 December 2026</Typography>
       <Typography variant="h1">Privacy at Top Heights</Typography>
       <Typography>Top Heights Electricals uses the information you provide to operate accounts, answer enquiries, process orders and arrange delivery. Contact us at <MuiLink href="mailto:topheightselectricals@gmail.com">topheightselectricals@gmail.com</MuiLink> about your information or these choices.</Typography>
