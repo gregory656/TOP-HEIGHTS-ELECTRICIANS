@@ -17,3 +17,8 @@ test('canonical order supports nested customer data, legacy labels and Firestore
   assert.equal(order.customerInfo.fullName,'Customer');assert.equal(order.customerInfo.deliveryAddress,'Voi');assert.equal(orderTime(order.createdAt),100000);
   assert.equal(normalizeOrder('old',{customerName:'Older customer'}).customerInfo.fullName,'Older customer');
 });
+
+test('an archive marker cannot hide a genuine verified live receipt',()=>{
+ const order=normalizeOrder('paid',{schemaVersion:2,paymentMethod:'MPESA',paymentVerified:true,paymentStatus:'paid',paymentEnvironment:'live',archivedFromHistory:true});
+ assert.equal(order.archivedFromHistory,false);assert.equal(isVerifiedSale(order),true);
+});

@@ -8,7 +8,7 @@ const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@fir
 const { doc, setDoc, updateDoc, getDoc, collection, query, where, getDocs } = require('firebase/firestore');
 const { ref, uploadBytes, getBytes } = require('firebase/storage');
 const { createCommerceApp } = require('../lib/app');
-const { money, parseOrder, checkoutUrl, CommerceError } = require('../lib/commerce');
+const { money, parseOrder, checkoutUrl, formatOrderReference, CommerceError } = require('../lib/commerce');
 
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw Error('Run through the Firestore emulator; live databases are forbidden in these tests.');
 const projectId = 'demo-topheights-tests';
@@ -111,12 +111,12 @@ test('concurrent initiation issues one provider checkout and reuses it', async t
   assert.equal((await f.saved()).paymentVerified, false);
 });
 
-test('M-Pesa is the only new payment method and bypass attempts do not create orders', async t => {
+test('unsupported order methods do not create orders', async t => {
   const f = await fixture(t);
   for (const paymentMethod of ['INTASEND', 'CARD', 'CASH', '', null]) {
     const result = await f.call('/orders', request({ idempotencyKey: 'disabled-method-reference', paymentMethod }));
     assert.equal(result.status, 400);
-    assert.match(result.body.error, /M-Pesa/);
+    assert.match(result.body.error, /available order method/);
   }
   assert.equal((await db.collection('orders').get()).size, 1);
   assert.equal((await f.saved()).paymentMethod, 'MPESA');
@@ -421,4 +421,88 @@ test('stock exception allocation is admin-only and cannot deduct a paid order tw
   assert.equal((await db.collection('inventoryMovements').get()).size, 1);
   await f.refresh(); assert.equal((await db.doc('products/1').get()).data().stock, 3);
   assert.equal((await f.call(`/orders/${f.orderId}/fulfilment`, {orderStatus:'ready'}, 'admin', 'PATCH')).status, 200);
+});
+
+test('WhatsApp requests are idempotent, unpaid and do not invoke the payment provider', async t => {
+  const {call,calls}=await fixture(t);
+  const input=request({paymentMethod:'WHATSAPP',idempotencyKey:'whatsapp-request-reference-test'});
+  const first=await call('/orders',input), second=await call('/orders',input);
+  assert.equal(first.status,200);assert.equal(second.body.orderId,first.body.orderId);
+  const id=first.body.orderId, order=(await db.doc(`orders/${id}`).get()).data();
+  assert.equal(order.paymentMethod,'WHATSAPP');assert.equal(order.paymentStatus,'pending');assert.equal(order.paymentVerified,false);assert.equal(order.shippingFee,0);assert.equal(order.totalAmount,2000);
+  assert.equal((await db.doc('products/1').get()).data().stock,10);
+  assert.equal((await call(`/orders/${id}/payment`)).status,409);
+  assert.equal((await call(`/orders/${id}/status`)).body.paymentVerified,false);assert.equal(calls.length,0);
+  assert.equal((await call(`/orders/${id}/fulfilment`,{orderStatus:'processed'},'alice','PATCH')).status,403);
+  assert.equal((await call(`/orders/${id}/fulfilment`,{orderStatus:'shipped'},'admin','PATCH')).status,409);
+  assert.equal((await call(`/orders/${id}/fulfilment`,{orderStatus:'processed'},'admin','PATCH')).status,200);
+  assert.equal((await call(`/orders/${id}/fulfilment`,{orderStatus:'processed'},'admin','PATCH')).status,200);
+  assert.equal((await db.doc('products/1').get()).data().stock,8);
+  assert.equal((await db.doc(`orders/${id}`).get()).data().paymentVerified,false);
+  assert.equal((await call(`/orders/${id}/fulfilment`,{orderStatus:'cancelled'},'admin','PATCH')).status,200);
+  assert.equal((await call(`/orders/${id}/fulfilment`,{orderStatus:'cancelled'},'admin','PATCH')).status,200);
+  assert.equal((await db.doc('products/1').get()).data().stock,10);
+  assert.equal((await db.doc(`orders/${id}`).get()).data().inventoryStatus,'returned');
+});
+test('competing WhatsApp acceptance rechecks stock and only one can allocate it', async t => {
+  const {call}=await fixture(t);
+  const a=await call('/orders',request({paymentMethod:'WHATSAPP',idempotencyKey:'whatsapp-request-reference-a',items:[{productId:'1',quantity:6}]}));
+  const b=await call('/orders',request({paymentMethod:'WHATSAPP',idempotencyKey:'whatsapp-request-reference-b',items:[{productId:'1',quantity:6}]}));
+  const results=await Promise.all([a,b].map(r=>call(`/orders/${r.body.orderId}/fulfilment`,{orderStatus:'processed'},'admin','PATCH')));
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);assert.equal((await db.doc('products/1').get()).data().stock,4);
+});
+
+test('product deletion requires admin, rejects open orders and stale edits, backs up and releases its keys once', async t => {
+  const f=await fixture(t);
+  await db.doc('products/1').update({slug:'panel-delete',sku:'PANEL-DELETE'});
+  await db.doc('catalogueKeys/products-slug-panel-delete').set({id:'1'});
+  await db.doc('catalogueKeys/products-sku-PANEL-DELETE').set({id:'1'});
+  assert.equal((await f.call('/admin/products/1/delete',{version:1},null)).status,401);
+  assert.equal((await f.call('/admin/products/1/delete',{version:1},'alice')).status,403);
+  assert.equal((await f.call('/admin/products/1/delete',{version:1},'admin')).status,409);
+  await f.call(`/orders/${f.orderId}/fulfilment`,{orderStatus:'cancelled'},'admin','PATCH');
+  assert.equal((await f.call('/admin/products/1/delete',{version:0},'admin')).status,409);
+  assert.equal((await f.call('/admin/products/1/delete',{version:1},'admin')).status,200);
+  assert.equal((await db.doc('products/1').get()).exists,false);
+  assert.equal((await db.doc('catalogueKeys/products-slug-panel-delete').get()).exists,false);
+  assert.equal((await db.doc('catalogueKeys/products-sku-PANEL-DELETE').get()).exists,false);
+  const backups=await db.collection('deletedContent').get();assert.equal(backups.size,1);assert.equal(backups.docs[0].data().record.stock,10);assert.equal(backups.docs[0].data().deletedBy,'admin');
+  assert.equal((await f.call('/admin/products/1/delete',{version:1},'admin')).status,200);
+  assert.equal((await db.collection('deletedContent').get()).size,1);
+});
+test('blog deletion removes the public document and keeps its recovery copy private', async t => {
+  const f=await fixture(t);
+  await db.doc('news/delete-me').set({title:'Delete candidate',slug:'delete-me',status:'published',version:1,content:'Original article'});
+  await db.doc('catalogueKeys/news-slug-delete-me').set({id:'delete-me'});
+  assert.equal((await f.call('/admin/news/delete-me/delete',{version:1},'alice')).status,403);
+  assert.equal((await f.call('/admin/news/delete-me/delete',{version:1},'admin')).status,200);
+  assert.equal((await db.doc('news/delete-me').get()).exists,false);
+  assert.equal((await f.call('/blog/delete-me',undefined,null,'GET')).status,404);
+  const backup=(await db.collection('deletedContent').get()).docs[0];assert.equal(backup.data().record.content,'Original article');
+  await assertFails(getDoc(doc(rules.authenticatedContext('admin').firestore(),'deletedContent',backup.id)));
+});
+
+test('new human references are short, unique under concurrency and stable for repeated checkout', async t => {
+  const f=await fixture(t);assert.equal(f.quote.orderReference,'TH001');
+  const retry=await f.call('/orders',request());assert.equal(retry.body.orderReference,'TH001');
+  const rows=await Promise.all(Array.from({length:4},(_,index)=>f.call('/orders',request({idempotencyKey:'reference-concurrency-'+index,paymentMethod:'WHATSAPP'}))));
+  assert.ok(rows.every(r=>r.status===200));assert.equal(new Set(rows.map(r=>r.body.orderReference)).size,4);
+  assert.deepEqual(rows.map(r=>r.body.orderReference).sort(),['TH002','TH003','TH004','TH005']);
+  assert.equal((await db.doc('counters/orderReferences').get()).data().lastNumber,5);
+});
+test('archived test checkout gets a retire marker and cannot be fulfilled', async t => {
+  const f=await fixture(t);await db.doc(`orders/${f.orderId}`).update({archivedFromHistory:true});
+  const retry=await f.call('/orders',request());assert.equal(retry.body.archivedFromHistory,true);
+  assert.equal((await f.call(`/orders/${f.orderId}/fulfilment`,{orderStatus:'processed'},'admin','PATCH')).status,409);
+  assert.equal((await f.call(`/orders/${f.orderId}/payment`)).status,410);
+});
+
+test('short references grow without wrapping and reject an invalid sequence',()=>{
+  assert.equal(formatOrderReference(1),'TH001');assert.equal(formatOrderReference(1000),'TH1000');assert.throws(()=>formatOrderReference(0));assert.throws(()=>formatOrderReference(Number.MAX_SAFE_INTEGER+1));
+});
+
+test('a late genuine payment resurfaces an archived cancelled test request without allocating stock',async t=>{
+ const f=await fixture(t);await f.start();await db.doc(`orders/${f.orderId}`).update({archivedFromHistory:true,orderStatus:'cancelled'});f.change('COMPLETE');
+ assert.equal((await f.call('/payments/intasend/webhook',{api_ref:f.calls[0].api_ref,challenge},null)).status,200);
+ const order=await f.saved();assert.equal(order.archivedFromHistory,false);assert.equal(order.paymentStatus,'paid');assert.equal(order.refundReviewRequired,true);assert.equal((await db.doc('products/1').get()).data().stock,10);
 });

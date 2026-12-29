@@ -57,6 +57,28 @@ export function managementRoutes(app: Express, db: Firestore, admin: (req: Reque
       res.json({ id });
     }));
   }
+  for (const kind of ['products', 'news'] as const) {
+    app.post(`/admin/${kind}/:id/delete`, route(async (req, res) => {
+      const uid = await admin(req), id = identifier(req.params.id), body = record(req.body);
+      const ref = db.doc(`${kind}/${id}`), backup = db.collection('deletedContent').doc();
+      await db.runTransaction(async tx => {
+        const old = await tx.get(ref);
+        if (!old.exists) return;
+        const data = old.data()!;
+        if (body.version !== data.version) reject('This record changed. Reload before deleting.', 409);
+        if (kind === 'products') {
+          const active = await tx.get(db.collection('orders').where('orderStatus', 'in', ['pending', 'processed', 'ready', 'shipped']));
+          if (active.docs.some(order => order.data().archivedFromHistory !== true && Array.isArray(order.data().items) && order.data().items.some((item: { productId?: unknown }) => String(item.productId) === id))) reject('This product is used by an open order. Resolve that order first, or archive the product instead.', 409);
+        }
+        const keys = [...(data.slug ? [`${kind}-slug-${data.slug}`] : []), ...(kind === 'products' && data.sku ? [`products-sku-${data.sku}`] : [])];
+        const claims = await Promise.all(keys.map(key => tx.get(db.doc(`catalogueKeys/${key}`))));
+        tx.create(backup, { kind, originalId: id, record: data, deletedBy: uid, deletedAt: stamp() });
+        for (const claim of claims) if (claim.data()?.id === id) tx.delete(claim.ref);
+        tx.delete(ref);
+      });
+      res.json({ deleted: true });
+    }));
+  }
   app.post('/admin/products/:id/stock', route(async (req, res) => {
     const uid = await admin(req), productId = identifier(req.params.id), body = record(req.body);
     const requestId = identifier(body.requestId);

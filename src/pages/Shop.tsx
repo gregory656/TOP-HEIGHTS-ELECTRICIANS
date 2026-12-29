@@ -28,7 +28,7 @@ import {
 import type { SelectChangeEvent } from '@mui/material/Select';
 import { Search, FilterList, Close, Sort, CompareArrows, WhatsApp } from '@mui/icons-material';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useProducts } from '../hooks/useProducts';
 import PageMeta from '../components/PageMeta';
 import { orderTime } from '../services/orderModel';
@@ -45,7 +45,9 @@ const Shop: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCategory = searchParams.get('category') || 'All';
+  const setSelectedCategory = (category: string) => setSearchParams(current => { const next = new URLSearchParams(current); if (category === 'All') next.delete('category'); else next.set('category', category); return next; }, { replace: true });
   const [sortBy, setSortBy] = useState('name');
   const [priceRange, setPriceRange] = useState<number[]>([0, Number.MAX_SAFE_INTEGER]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -55,7 +57,7 @@ const Shop: React.FC = () => {
   const [compareIds, setCompareIds] = useState<Array<string | number>>([]);
   const [compareOpen, setCompareOpen] = useState(false);
 
-  const itemsPerPage = 8;
+  const itemsPerPage = 12;
 
   // Filter and sort products
   const filteredProducts = useMemo(() => {
@@ -101,9 +103,10 @@ const Shop: React.FC = () => {
 
   // Pagination
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const page = Math.min(currentPage, Math.max(1, totalPages));
   const paginatedProducts = filteredProducts.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    (page - 1) * itemsPerPage,
+    page * itemsPerPage
   );
   const compareProducts = products.filter(product => compareIds.includes(product.id));
   const toggleCompare = (product: Product) => setCompareIds(current => current.includes(product.id) ? current.filter(id => id !== product.id) : current.length < 3 ? [...current, product.id] : current);
@@ -281,20 +284,21 @@ const Shop: React.FC = () => {
         {/* Products Grid */}
         {paginatedProducts.length > 0 ? (
           <>
-            <Grid container spacing={3}>
+            <Grid container spacing={{ xs: 1.5, sm: 2, md: 3 }}>
               {paginatedProducts.map((product, index) => (
-                <Grid size={{ xs: 12, sm: 6, md: 6, lg: 4, xl: 3 }} key={product.id}>
+                <Grid size={{ xs: 6, sm: 4, md: 3 }} key={product.id}>
                   <motion.div
-                    style={{ height: '100%' }}
+                    style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, delay: index * 0.05 }}
                   >
                     <ProductCard
+                      variant="compact"
                       product={product}
                       onOrder={handleOrder}
                     />
-                    <Button fullWidth size="small" startIcon={<CompareArrows/>} aria-pressed={compareIds.includes(product.id)} onClick={()=>toggleCompare(product)} sx={{mt:1}}>{compareIds.includes(product.id)?'Added to compare':'Compare products'}</Button>
+                    <Button fullWidth size="small" startIcon={<CompareArrows/>} aria-pressed={compareIds.includes(product.id)} onClick={()=>toggleCompare(product)} sx={{ mt: 0.5, fontSize: { xs: '0.65rem', sm: '0.75rem' }, minHeight: 44 }}>{compareIds.includes(product.id)?'Added to compare':'Compare products'}</Button>
                   </motion.div>
                 </Grid>
               ))}
@@ -305,7 +309,8 @@ const Shop: React.FC = () => {
               <Box sx={{ display: 'flex', justifyContent: 'center', mt: 6 }}>
                 <Pagination
                   count={totalPages}
-                  page={currentPage}
+                  page={page}
+                  aria-label="Shop pages"
                   onChange={(_, value) => setCurrentPage(value)}
                   color="primary"
                   size={isMobile ? 'small' : 'medium'}
@@ -382,7 +387,7 @@ const Shop: React.FC = () => {
         </Typography>
         <Slider
           value={[priceRange[0], Math.min(priceRange[1], priceMaximum)]}
-          onChange={(_, value) => setPriceRange(value as number[])}
+          onChange={(_, value) => { setPriceRange(value as number[]); setCurrentPage(1); }}
           valueLabelDisplay="auto"
           min={0}
           max={priceMaximum}
@@ -436,7 +441,7 @@ const Shop: React.FC = () => {
       </Drawer>
 
       {compareIds.length>0&&<Box sx={{position:'fixed',bottom:18,left:{xs:12,md:300},right:12,zIndex:1200,display:'flex',alignItems:'center',justifyContent:'space-between',gap:2,p:1.5,pl:2,bgcolor:'#10281D',color:'#fff',borderRadius:3,boxShadow:'0 12px 40px rgba(10,40,25,.25)'}}><Typography variant="body2" sx={{color:'#fff!important'}}>{compareIds.length} of 3 products selected</Typography><Box sx={{display:'flex',gap:1}}><Button size="small" onClick={()=>setCompareIds([])} sx={{color:'#fff'}}>Clear</Button><Button size="small" variant="contained" startIcon={<CompareArrows/>} onClick={()=>setCompareOpen(true)} sx={{bgcolor:'#c5eb87',color:'#14251a','&:hover':{bgcolor:'#d8f3ae'}}}>Compare</Button></Box></Box>}
-      <Dialog open={compareOpen} onClose={()=>setCompareOpen(false)} fullWidth maxWidth="md"><DialogTitle>Compare solar products</DialogTitle><DialogContent><Box sx={{display:'grid',gridTemplateColumns:`repeat(${Math.max(1,compareProducts.length)},minmax(0,1fr))`,gap:2,py:1}}>{compareProducts.map(product=><Box key={product.id} sx={{border:'1px solid #E2E9E3',borderRadius:2,p:2,minWidth:0}}><Typography variant="overline" color="primary">{product.category}</Typography><Typography variant="h6" sx={{minHeight:52,fontSize:15}}>{product.name}</Typography><Typography sx={{fontWeight:800,my:1}}>KES {product.price.toLocaleString('en-KE')}</Typography><Typography variant="caption" color="text.secondary">Availability: {product.inStock===false?'Unavailable':product.inStock?'In stock':'Please confirm'}</Typography><Box sx={{mt:2,display:'grid',gap:1}}>{(product.specifications||[]).map(spec=><Box key={spec.label} sx={{borderTop:'1px solid #edf0ed',pt:1}}><Typography variant="caption" color="text.secondary">{spec.label}</Typography><Typography variant="body2">{spec.value}</Typography></Box>)}</Box><Button fullWidth sx={{mt:2}} component={Link} to={`/shop/${product.slug||product.id}`} onClick={()=>setCompareOpen(false)}>View details</Button></Box>)}</Box><Alert severity="info" sx={{mt:1}}>Catalogue information supports product discovery. Confirm specifications, compatibility, warranty and availability with the team before purchasing.</Alert></DialogContent><DialogActions><Button onClick={()=>setCompareOpen(false)}>Close comparison</Button></DialogActions></Dialog>
+      <Dialog open={compareOpen} onClose={()=>setCompareOpen(false)} fullWidth maxWidth="md"><DialogTitle>Compare solar products</DialogTitle><DialogContent><Box sx={{display:'grid',gridTemplateColumns:`repeat(${Math.max(1,compareProducts.length)},minmax(0,1fr))`,gap:2,py:1}}>{compareProducts.map(product=><Box key={product.id} sx={{border:'1px solid #E2E9E3',borderRadius:2,p:2,minWidth:0}}><Typography variant="overline" color="primary">{product.category}</Typography><Typography variant="h6" sx={{minHeight:52,fontSize:15}}>{product.name}</Typography><Typography sx={{fontWeight:800,my:1}}>KES {product.price.toLocaleString('en-KE')}</Typography><Typography variant="caption" color="text.secondary">Availability: {product.inStock===false?'Unavailable':product.inStock?'In stock':'Please confirm'}</Typography><Box sx={{mt:2,display:'grid',gap:1}}>{(product.specifications||[]).map(spec=><Box key={spec.label} sx={{borderTop:'1px solid #edf0ed',pt:1}}><Typography variant="caption" color="text.secondary">{spec.label}</Typography><Typography variant="body2">{spec.value}</Typography></Box>)}</Box><Button fullWidth sx={{mt:2}} component={Link} to={`/shop/${product.slug||product.id}`} onClick={()=>setCompareOpen(false)}>View details</Button></Box>)}</Box><Alert severity="info" sx={{ mt: 0.5, fontSize: { xs: '0.65rem', sm: '0.75rem' }, minHeight: 44 }}>Catalogue information supports product discovery. Confirm specifications, compatibility, warranty and availability with the team before purchasing.</Alert></DialogContent><DialogActions><Button onClick={()=>setCompareOpen(false)}>Close comparison</Button></DialogActions></Dialog>
 
       {/* Order Modal */}
       <OrderModal

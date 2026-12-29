@@ -169,6 +169,9 @@ const Footer: React.FC = () => {
           </Typography>
           <Stack direction="row" gap={2} flexWrap="wrap"><MuiLink component={Link} to="/privacy" color="inherit">Privacy policy</MuiLink><Button size="small" onClick={() => window.dispatchEvent(new Event('open-privacy-preferences'))}>Privacy choices</Button></Stack>
         </Stack>
+        <Typography variant="body2" sx={{ color: '#52675D', mt: 2, pt: 2, borderTop: '1px solid #E4EFE8', textAlign: { xs: 'left', sm: 'center' } }}>
+          Designed and developed by Gregory and Mwangi Ngugi
+        </Typography>
       </Container>
     </Box>
   );

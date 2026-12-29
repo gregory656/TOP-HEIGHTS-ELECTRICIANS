@@ -48,6 +48,18 @@
       "destination": "/privacy/index.html"
     },
     {
+      "source": "/services/home-solar",
+      "destination": "/services/home-solar/index.html"
+    },
+    {
+      "source": "/services/commercial-solar",
+      "destination": "/services/commercial-solar/index.html"
+    },
+    {
+      "source": "/services/battery-backup",
+      "destination": "/services/battery-backup/index.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

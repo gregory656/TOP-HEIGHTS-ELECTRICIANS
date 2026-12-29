@@ -11,6 +11,7 @@ import ProductActions from '../components/ProductActions';
 import ProductCard from '../components/ProductCard';
 import ProductImage from '../components/ProductImage';
 import Footer from '../components/Footer';
+import ProductDescription from '../components/ProductDescription';
 
 function ProductContent({ product, products }: { product: Product; products: Product[] }) {
   const [quantity, setQuantity] = useState(1);
@@ -56,7 +57,7 @@ function ProductContent({ product, products }: { product: Product; products: Pro
         <Grid container spacing={{ xs: 3, md: 5 }} sx={{ mt: { xs: 4, md: 6 } }}>
           <Grid size={{ xs: 12, md: 7 }}>
             <Typography component="h2" variant="h5" sx={{ mb: 2 }}>About this {product.name.includes('Consultation') || product.name.includes('Installation') ? 'service' : 'product'}</Typography>
-            <Typography color="text.secondary" sx={{ lineHeight: 1.8, mb: 3 }}>{product.details || product.description || 'Contact our team for more information about this product.'}</Typography>
+            <ProductDescription text={product.details || product.description || 'Contact our team for more information about this product.'} />
             <Paper variant="outlined" sx={{ p: 3 }}>
               <Typography component="h2" variant="h6" sx={{ mb: 1 }}>Before you order</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>{product.buyingAdvice || 'Contact our team to confirm specifications and suitability for your installation.'}</Typography>
