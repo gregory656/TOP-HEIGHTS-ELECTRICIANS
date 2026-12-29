@@ -31,13 +31,14 @@ export default function Blog() {
   const page = Math.min(currentPage, Math.max(1, totalPages));
   const paginatedPosts = visiblePosts.slice((page - 1) * 12, page * 12);
   const readTime = (item: BlogPost) => Math.max(1, Math.ceil(`${item.title} ${item.excerpt} ${item.summary} ${item.content}`.trim().split(/\s+/).length / 220));
-  return <><Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
+  return <Box className={`old-blog ${slug ? 'has-blog-article' : ''}`}><Container maxWidth="lg" className="old-blog-column" sx={{ py: { xs: 3, md: 4 } }}>
     <PageMeta title={post ? post.seoTitle || post.title : slug ? 'Article unavailable' : 'Blog'} description={post ? post.seoDescription || post.excerpt : 'Electrical and solar news, advice and updates from Top Heights Electricals.'} path={slug ? `/blog/${slug}` : '/blog'} image={post?.image} article={!!post} noindex={!!slug && posts !== null && !post} />
+    <Box component="nav" aria-label="Breadcrumb" className="old-breadcrumb"><RouterLink to="/">Home</RouterLink><span aria-hidden="true">›</span>{slug ? <><RouterLink to="/blog">Blog</RouterLink><span aria-hidden="true">›</span><span>{post?.title || 'Article unavailable'}</span></> : <span>Blog</span>}</Box>
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     {user?.role === 'admin' && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}><Button component={RouterLink} to="/admin?tab=blog" variant="outlined">Manage blog</Button></Box>}
     {!posts ? <Typography>Loading articles…</Typography> : <>
       {slug ? post ? <BlogArticle post={post} /> : <><Typography variant="h4" component="h1">Article unavailable</Typography><Typography sx={{ my: 2 }}>This article has not been published or is no longer available.</Typography></> : <>
-      <Box sx={{ py: { xs: 2, md: 4 } }}><Typography variant="overline" color="primary">ENERGY, IN PLAIN LANGUAGE</Typography><Typography variant="h1" sx={{ mb: 2 }}>Knowledge for the energy journey.</Typography><Typography color="text.secondary" sx={{ mb: 3, maxWidth: 680 }}>Useful ideas for solar, electrical safety and the choices that make energy work better in your home or business.</Typography></Box>
+      <Box className="old-blog-header"><Typography component="h1" variant="h1" sx={{ mb: 2 }}>Solar and electrical guides</Typography><Typography color="text.secondary" sx={{ mb: 3, maxWidth: 680 }}>Useful ideas for solar, electrical safety and the choices that make energy work better in your home or business.</Typography></Box>
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 4 }} aria-label="Filter articles by topic">{categories.map(item => <Chip key={item} label={item} clickable color={category === item ? 'primary' : 'default'} variant={category === item ? 'filled' : 'outlined'} onClick={() => { setCategory(item); setCurrentPage(1); }} aria-pressed={category === item}/>)}</Box>
       {posts.length === 0 && <Typography>New articles will appear here when they are published.</Typography>}
       {posts.length>0 && visiblePosts.length===0 && <Typography>No articles are published for this topic yet.</Typography>}
@@ -50,5 +51,5 @@ export default function Blog() {
     </>}
     {post && posts && posts.filter(item=>item.id!==post.id).length > 0 && <Box sx={{ mt:7,pt:4,borderTop:1,borderColor:'divider' }}><Typography variant="h4" component="h2" sx={{ mb:2 }}>Keep exploring</Typography><Stack direction={{ xs:'column',sm:'row' }} gap={2}>{posts.filter(item=>item.id!==post.id).slice(0,3).map(item=><Button key={item.id} component={RouterLink} to={'/blog/'+item.slug} variant="outlined" sx={{ flex:1,p:2,textAlign:'left' }}>{item.title}</Button>)}</Stack></Box>}
     {slug && <Button component={RouterLink} to="/blog" sx={{ mt: 4 }}>Back to articles</Button>}
-  </Container><Footer /></>;
+  </Container><Footer /></Box>;
 }

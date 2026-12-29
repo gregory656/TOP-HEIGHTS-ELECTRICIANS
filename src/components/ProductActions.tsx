@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, IconButton, Snackbar, Stack, Tooltip } from '@mui/material';
+import { Alert, Button, Snackbar, Stack } from '@mui/material';
 import AddShoppingCart from '@mui/icons-material/AddShoppingCart';
 import WhatsApp from '@mui/icons-material/WhatsApp';
 import type { Product } from '../data/products';
@@ -46,9 +46,9 @@ export default function ProductActions({ product, quantity = 1, onOrder, compact
 
   return (
     <>
-      {compact ? <Stack direction="row" spacing={1} justifyContent="flex-end">
-        <Tooltip title="Enquire on WhatsApp"><IconButton aria-label={`Enquire about ${product.name} on WhatsApp`} onClick={openWhatsApp} sx={{ width: 44, height: 44, color: 'primary.main', border: '1px solid', borderColor: 'divider' }}><WhatsApp fontSize="small" /></IconButton></Tooltip>
-        <Tooltip title={product.inStock === false ? 'Currently unavailable' : 'Add to cart'}><span><IconButton aria-label={`Add ${product.name} to cart`} onClick={handleAddToCart} disabled={product.inStock === false} sx={{ width: 44, height: 44, bgcolor: 'primary.main', color: '#fff', '&:hover': { bgcolor: 'primary.dark' } }}><AddShoppingCart fontSize="small" /></IconButton></span></Tooltip>
+      {compact ? <Stack spacing={1}>
+        <Button fullWidth size="small" variant="contained" startIcon={<AddShoppingCart />} onClick={handleAddToCart} disabled={product.inStock === false}>Add to cart</Button>
+        <Button fullWidth size="small" variant="outlined" startIcon={<WhatsApp />} onClick={openWhatsApp}>Enquire on WhatsApp</Button>
       </Stack> : <Stack spacing={1}>
         <Button fullWidth variant="contained" startIcon={<AddShoppingCart />} onClick={handleAddToCart} disabled={product.inStock === false}>
           Add to cart

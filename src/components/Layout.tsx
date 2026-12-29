@@ -1,8 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { AppBar, Backdrop, Badge, Box, Button, Drawer, IconButton, Menu, MenuItem, Toolbar, Typography } from '@mui/material';
-import { ArrowOutward, Close, Menu as MenuIcon, ShoppingBagOutlined, SolarPower, HomeOutlined, ElectricalServicesOutlined, ArticleOutlined, InfoOutlined, AdminPanelSettingsOutlined, SchoolOutlined } from '@mui/icons-material';
+﻿import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AppBar, Backdrop, Badge, Box, Button, Collapse, Drawer, IconButton,
+  InputAdornment, List, ListItemButton, ListItemText, Menu, MenuItem,
+  TextField, Toolbar, Typography,
+} from '@mui/material';
+import {
+  ArticleOutlined, Close, ElectricalServicesOutlined, ExpandLess, ExpandMore,
+  HomeOutlined, InfoOutlined, Menu as MenuIcon, Search as SearchIcon,
+  ShoppingBagOutlined, AdminPanelSettingsOutlined, SchoolOutlined,
+} from '@mui/icons-material';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { useProducts } from '../hooks/useProducts';
+import { services } from '../data/services';
+import { starterGuides } from '../data/starterGuides';
+import { subscribePosts, type BlogPost } from '../services/contentService';
 import LoginModal from './LoginModal';
 import CheckoutSidebar from './CheckoutSidebar';
 import PremiumSidebar, { type NavItem } from './PremiumSidebar';
@@ -13,7 +25,7 @@ import BrandLogo from './BrandLogo';
 import SiteLoader from './SiteLoader';
 import PrivacyConsent from './PrivacyConsent';
 
-const navItems: NavItem[] = [
+const adminNavItems: NavItem[] = [
   { text: 'Home', icon: <HomeOutlined />, path: '/' },
   { text: 'Services', icon: <ElectricalServicesOutlined />, path: '/services' },
   { text: 'Shop', icon: <ShoppingBagOutlined />, path: '/shop' },
@@ -23,79 +35,127 @@ const navItems: NavItem[] = [
   { text: 'Learning admin', icon: <SchoolOutlined />, path: '/admin-dashboard', adminOnly: true },
 ];
 
+type SearchResult = { title: string; type: string; path: string };
+
+function SidebarNav({
+  activePath,
+  categories,
+  expanded,
+  onToggle,
+  onNavigate,
+}: {
+  activePath: string;
+  categories: string[];
+  expanded: { services: boolean; shop: boolean };
+  onToggle: (key: 'services' | 'shop') => void;
+  onNavigate?: () => void;
+}) {
+  const currentService = activePath.startsWith('/services/');
+  const currentShop = activePath.startsWith('/shop');
+  return <Box component="nav" aria-label="Main navigation" className="help-sidebar-nav">
+    <List disablePadding>
+      <ListItemButton component={Link} to="/" selected={activePath === '/'} onClick={onNavigate}>
+        <ListItemText primary="Home" />
+      </ListItemButton>
+      <ListItemButton selected={currentService || activePath === '/services'} aria-expanded={expanded.services} onClick={() => onToggle('services')}>
+        <ListItemText primary="Services" />{expanded.services ? <ExpandLess /> : <ExpandMore />}
+      </ListItemButton>
+      <Collapse in={expanded.services} timeout="auto" unmountOnExit>
+        <List component="div" disablePadding>
+          {services.map(service => <ListItemButton key={service.id} component={Link} to={`/services/${service.id}`} selected={activePath === `/services/${service.id}`} onClick={onNavigate} className="help-sidebar-nested"><ListItemText primary={service.title} /></ListItemButton>)}
+        </List>
+      </Collapse>
+      <ListItemButton selected={currentShop} aria-expanded={expanded.shop} onClick={() => onToggle('shop')}>
+        <ListItemText primary="Shop" />{expanded.shop ? <ExpandLess /> : <ExpandMore />}
+      </ListItemButton>
+      <Collapse in={expanded.shop} timeout="auto" unmountOnExit>
+        <List component="div" disablePadding>
+          <ListItemButton component={Link} to="/shop" selected={window.location.pathname === '/shop' && !window.location.search} onClick={onNavigate} className="help-sidebar-nested"><ListItemText primary="All products" /></ListItemButton>
+          {categories.map(category => <ListItemButton key={category} component={Link} to={`/shop?category=${encodeURIComponent(category)}`} selected={window.location.pathname === '/shop' && new URLSearchParams(window.location.search).get('category') === category} onClick={onNavigate} className="help-sidebar-nested"><ListItemText primary={category} /></ListItemButton>)}
+        </List>
+      </Collapse>
+      <ListItemButton component={Link} to="/blog" selected={activePath === '/blog'} onClick={onNavigate}><ListItemText primary="Blog" /></ListItemButton>
+      <ListItemButton component={Link} to="/about" selected={activePath === '/about'} onClick={onNavigate}><ListItemText primary="About" /></ListItemButton>
+      <ListItemButton component={Link} to="/privacy" selected={activePath === '/privacy'} onClick={onNavigate}><ListItemText primary="Privacy" /></ListItemButton>
+    </List>
+  </Box>;
+}
+
 const Layout: React.FC = () => {
   const location = useLocation();
   const { user, logout, isAuthenticated, loginModalOpen, setLoginModalOpen, authLoading } = useAuth();
   const { cartCount } = useCart();
+  const { products } = useProducts();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [accountAnchor, setAccountAnchor] = useState<HTMLElement | null>(null);
-  const [scrolled, setScrolled] = useState(false);
+  const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [posts, setPosts] = useState<BlogPost[]>(starterGuides);
+  const [expanded, setExpanded] = useState({ services: true, shop: true });
   const isAdminArea = ['/admin', '/admin-dashboard', '/student-dashboard', '/profile'].some(path => location.pathname.startsWith(path));
   const adminAccess = !authLoading && user?.role === 'admin';
   const activePath = location.pathname.startsWith('/shop/') ? '/shop' : location.pathname.startsWith('/blog/') ? '/blog' : location.pathname;
 
+  useEffect(() => subscribePosts(items => setPosts(items), () => undefined), []);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 18);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    setMobileOpen(false);
+    setSearchOpen(false);
+  }, [location.pathname, location.search]);
 
-  const handleLogout = () => { clearStoredUsername(); clearAdminAccessFlag(); logout(); };
-  const publicLinks = [
-    { label: 'Solutions', href: '/services' }, { label: 'Projects', href: '/#projects' },
-    { label: 'Shop', href: '/shop' }, { label: 'Blog', href: '/blog' }, { label: 'About', href: '/about' },
-  ];
-  const openQuote = () => { window.dispatchEvent(new Event('open-quote-wizard')); setMobileOpen(false); };
+  const categories = useMemo(() => [...new Set(products.map(product => product.category).filter(Boolean))].sort(), [products]);
+  const searchResults = useMemo<SearchResult[]>(() => {
+    const normalized = query.trim().toLocaleLowerCase();
+    if (!normalized) return [];
+    const results: SearchResult[] = [
+      ...services.filter(service => `${service.title} ${service.shortDescription}`.toLocaleLowerCase().includes(normalized)).map(service => ({ title: service.title, type: 'Service', path: `/services/${service.id}` })),
+      ...products.filter(product => `${product.name} ${product.category} ${product.description || ''}`.toLocaleLowerCase().includes(normalized)).map(product => ({ title: product.name, type: 'Product', path: `/shop/${product.slug || product.id}` })),
+      ...posts.filter(post => `${post.title} ${post.excerpt} ${post.category}`.toLocaleLowerCase().includes(normalized)).map(post => ({ title: post.title, type: 'Blog', path: `/blog/${post.slug}` })),
+    ];
+    return results.slice(0, 10);
+  }, [posts, products, query]);
 
-  return <Box sx={{ minHeight: '100vh' }}>
-    <Backdrop sx={{ zIndex: theme => theme.zIndex.drawer + 5, color: '#0E7A3D', bgcolor: 'rgba(248,250,247,.84)' }} open={authLoading}><SiteLoader label="Loading your account…" /></Backdrop>
-    {isAdminArea ? <>
-      <PremiumSidebar navItems={navItems.filter(item => !item.adminOnly || adminAccess)} collapsed={false} activePath={activePath} isAdmin={adminAccess} logoSrc="/topeheights.jpeg" logoAlt="Top Heights" onToggle={() => undefined} />
-      <Box component="main" sx={{ ml: { xs: 0, md: '280px' }, minHeight: '100vh' }}><Toolbar /><Outlet /></Box>
-    </> : <>
-      <AppBar position="fixed" elevation={0} className={`public-header ${location.pathname === '/' ? 'home-header' : 'inner-header'} ${scrolled ? 'is-scrolled' : ''}`}>
-        <Toolbar className="public-header-inner">
-          <Link to="/" className="brand-lockup" aria-label="Top Heights home">
-            <BrandLogo /><span className="brand-name">TOP HEIGHTS<small>SOLAR · KENYA</small></span>
-          </Link>
-          <Box className="desktop-navigation" component="nav" aria-label="Main navigation">
-            {publicLinks.map(link => link.label === 'Solutions' ? <Button key={link.label} onMouseEnter={event => setMenuAnchor(event.currentTarget)} onClick={event => setMenuAnchor(event.currentTarget)} aria-expanded={Boolean(menuAnchor)}>{link.label}</Button> : <Button key={link.label} component={Link} to={link.href}>{link.label}</Button>)}
-          </Box>
-          <Box sx={{ flex: 1 }} />
-          <IconButton className="header-cart" aria-label={`Open cart, ${cartCount} items`} onClick={() => setCheckoutOpen(true)}><Badge badgeContent={cartCount} color="success"><ShoppingBagOutlined /></Badge></IconButton>
-          {isAuthenticated && user ? <>
-            <Button onClick={event => setAccountAnchor(event.currentTarget)} sx={{ display: { xs: 'none', md: 'inline-flex' }, minWidth: 'auto', color: 'inherit', maxWidth: 150 }} aria-haspopup="menu" aria-expanded={Boolean(accountAnchor)}>{user.name}</Button>
-            <Menu anchorEl={accountAnchor} open={Boolean(accountAnchor)} onClose={() => setAccountAnchor(null)}>
-              <MenuItem component={Link} to="/profile" onClick={() => setAccountAnchor(null)}>My profile</MenuItem>
-              {adminAccess ? <MenuItem component={Link} to="/admin" onClick={() => setAccountAnchor(null)}>Business admin</MenuItem> : <MenuItem component={Link} to="/student-dashboard" onClick={() => setAccountAnchor(null)}>My learning</MenuItem>}
-              {adminAccess && <MenuItem component={Link} to="/admin-dashboard" onClick={() => setAccountAnchor(null)}>Learning admin</MenuItem>}
-              <MenuItem onClick={() => { handleLogout(); setAccountAnchor(null); }}>Sign out</MenuItem>
-            </Menu>
-          </> : <Button onClick={() => setLoginModalOpen(true)} sx={{ display: { xs: 'none', md: 'inline-flex' }, minWidth: 'auto', color: 'inherit' }}>Sign in</Button>}
-          <Button className="quote-nav-cta" variant="contained" onClick={openQuote} endIcon={<ArrowOutward />}>Get a quote</Button>
-          <IconButton className="mobile-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><MenuIcon /></IconButton>
-        </Toolbar>
-      </AppBar>
-      <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)} onMouseLeave={() => setMenuAnchor(null)} MenuListProps={{ onMouseLeave: () => setMenuAnchor(null) }} PaperProps={{ className: 'solutions-mega-menu' }}>
-        <Box className="mega-menu-grid">
-          <Box className="mega-menu-feature"><span>DESIGNED AROUND YOUR DAY</span><Typography variant="h5">Energy for the way Kenya lives.</Typography><Typography variant="body2">Explore solutions that start with your appliances, your site and your priorities.</Typography><Button component={Link} to="/services" onClick={() => setMenuAnchor(null)}>All solutions <ArrowOutward /></Button></Box>
-          {[['Residential solar', 'For homes and everyday essentials'], ['Commercial energy', 'For teams, shops and institutions'], ['Battery backup', 'Keep the important things running']].map(([title, detail]) => <MenuItem key={title} component={Link} to="/services" onClick={() => setMenuAnchor(null)}><span className="mega-menu-icon"><SolarPower /></span><span><strong>{title}</strong><small>{detail}</small></span><ArrowOutward fontSize="small" /></MenuItem>)}
+  const handleLogout = () => { clearStoredUsername(); clearAdminAccessFlag(); logout(); setAccountAnchor(null); };
+  const openQuote = () => window.dispatchEvent(new Event('open-quote-wizard'));
+  const toggleGroup = (key: 'services' | 'shop') => setExpanded(current => ({ ...current, [key]: !current[key] }));
+  const sidebarProps = { activePath, categories, expanded, onToggle: toggleGroup, onNavigate: () => setMobileOpen(false) };
+
+  return <Box className="site-app" sx={{ minHeight: '100vh' }}>
+    <Backdrop sx={{ zIndex: theme => theme.zIndex.drawer + 5, color: '#1a73e8', bgcolor: 'rgba(255,255,255,.92)' }} open={authLoading}><SiteLoader label="Loading your account…" /></Backdrop>
+    <AppBar position="sticky" elevation={0} className="help-app-header">
+      <Toolbar className="help-app-toolbar">
+        <IconButton className="help-menu-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><MenuIcon /></IconButton>
+        <Link to="/" className="help-brand" aria-label="Top Heights home"><BrandLogo size={38} /><span>Top Heights Electricals</span></Link>
+        <Box className="help-search-wrap">
+          <TextField value={query} onChange={event => { setQuery(event.target.value); setSearchOpen(true); }} onFocus={() => setSearchOpen(true)} onKeyDown={event => { if (event.key === 'Escape') { setSearchOpen(false); setQuery(''); } }} placeholder="Search services, products and articles" size="small" type="search" fullWidth inputProps={{ 'aria-label': 'Search services, products and blog titles', role: 'combobox', 'aria-expanded': searchOpen, 'aria-controls': 'site-search-results' }} InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }} />
+          {searchOpen && query.trim() && <Box id="site-search-results" className="help-search-results" role="listbox">{searchResults.length ? searchResults.map(result => <Link key={`${result.type}-${result.path}`} to={result.path} onClick={() => { setQuery(''); setSearchOpen(false); }} role="option"><span>{result.title}</span><small>{result.type}</small></Link>) : <Typography role="status">No results found</Typography>}</Box>}
         </Box>
-      </Menu>
-      <Drawer anchor="right" open={mobileOpen} onClose={() => setMobileOpen(false)} PaperProps={{ className: 'mobile-nav-drawer' }}>
-        <Box className="mobile-nav-top"><Link to="/" className="brand-lockup" onClick={() => setMobileOpen(false)}><BrandLogo /><span className="brand-name">TOP HEIGHTS<small>SOLAR · KENYA</small></span></Link><IconButton aria-label="Close navigation" onClick={() => setMobileOpen(false)}><Close /></IconButton></Box>
-        <Box component="nav" className="mobile-nav-links">{publicLinks.map(link => <Button key={link.label} component={Link} to={link.href} onClick={() => setMobileOpen(false)}>{link.label}<ArrowOutward /></Button>)}{isAuthenticated && user ? <><Button component={Link} to="/profile" onClick={() => setMobileOpen(false)}>My profile<ArrowOutward /></Button><Button component={Link} to={adminAccess?'/admin':'/student-dashboard'} onClick={() => setMobileOpen(false)}>{adminAccess?'Business admin':'My learning'}<ArrowOutward /></Button><Button onClick={() => { handleLogout(); setMobileOpen(false); }}>Sign out</Button></> : <Button onClick={() => { setLoginModalOpen(true); setMobileOpen(false); }}>Sign in</Button>}</Box>
-        <Button variant="contained" onClick={openQuote} endIcon={<ArrowOutward />}>Plan your solar system</Button>
-        <Typography className="mobile-nav-contact">Questions? Call <a href="tel:+254711343412">+254 711 343 412</a></Typography>
+        <IconButton className="help-cart-button" aria-label={`Open cart, ${cartCount} items`} onClick={() => setCheckoutOpen(true)}><Badge badgeContent={cartCount} color="primary"><ShoppingBagOutlined /></Badge></IconButton>
+        {isAuthenticated && user ? <>
+          <Button className="help-account-button" onClick={event => setAccountAnchor(event.currentTarget)} aria-haspopup="menu" aria-expanded={Boolean(accountAnchor)}>{user.name}</Button>
+          <Menu anchorEl={accountAnchor} open={Boolean(accountAnchor)} onClose={() => setAccountAnchor(null)}>
+            <MenuItem component={Link} to="/profile" onClick={() => setAccountAnchor(null)}>My profile</MenuItem>
+            {adminAccess ? <MenuItem component={Link} to="/admin" onClick={() => setAccountAnchor(null)}>Business admin</MenuItem> : <MenuItem component={Link} to="/student-dashboard" onClick={() => setAccountAnchor(null)}>My learning</MenuItem>}
+            {adminAccess && <MenuItem component={Link} to="/admin-dashboard" onClick={() => setAccountAnchor(null)}>Learning admin</MenuItem>}
+            <MenuItem onClick={handleLogout}>Sign out</MenuItem>
+          </Menu>
+        </> : <Button className="help-sign-in" onClick={() => setLoginModalOpen(true)}>Sign in</Button>}
+        <Button className="help-quote-button" variant="contained" onClick={openQuote}>Get a quote</Button>
+      </Toolbar>
+    </AppBar>
+
+    <Box className={`help-app-shell ${isAdminArea ? 'help-admin-shell' : ''}`}>
+      {isAdminArea ? <PremiumSidebar navItems={adminNavItems.filter(item => !item.adminOnly || adminAccess)} collapsed={false} activePath={activePath} isAdmin={adminAccess} logoSrc="/topeheights.jpeg" logoAlt="Top Heights" onToggle={() => undefined} /> : <Box component="aside" className="help-desktop-sidebar"><SidebarNav {...sidebarProps} /></Box>}
+      <Drawer anchor="left" open={mobileOpen} onClose={() => setMobileOpen(false)} PaperProps={{ className: 'help-mobile-drawer' }}>
+        <Box className="help-drawer-heading"><Link to="/" className="help-brand" onClick={() => setMobileOpen(false)}><BrandLogo size={36} /><span>Top Heights Electricals</span></Link><IconButton aria-label="Close navigation" onClick={() => setMobileOpen(false)}><Close /></IconButton></Box>
+        <SidebarNav {...sidebarProps} />
       </Drawer>
-      <Box component="main" className={`public-main ${location.pathname === '/' ? 'home-main' : 'inner-main'}`}><Outlet /></Box>
-    </>}
+      <Box component="main" className={`help-page-main ${isAdminArea ? 'help-admin-main' : ''}`}><Outlet /></Box>
+    </Box>
+
     <LoginModal open={loginModalOpen} onClose={() => setLoginModalOpen(false)} />
     <CheckoutSidebar open={checkoutOpen} onClose={() => setCheckoutOpen(false)} />
-    {!isAdminArea && <QuoteWizard />}
+    <QuoteWizard />
     <PrivacyConsent />
   </Box>;
 };
