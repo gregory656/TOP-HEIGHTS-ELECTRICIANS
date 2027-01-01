@@ -23,7 +23,7 @@ export default function ServiceDetails() {
         <Box component="article" className="old-detail-body">
           <Typography component="h1" variant="h1" id="service-overview">{page.heading}</Typography>
           <Typography component="p" className="old-page-intro">{page.text}</Typography>
-          <Box component="img" className="old-service-image" src={publicAsset(service.image)} alt={`Stock photo illustrating ${service.title.toLowerCase()}`} width={service.id === 'solar-maintenance' ? 1800 : 1000} height={service.id === 'home-solar' || service.id === 'energy-audit' ? 667 : service.id === 'solar-maintenance' ? 1350 : 750} />
+          <Box component="img" className="old-service-image" src={publicAsset(service.image)} alt={service.imageAlt} />
           <Typography component="h2" variant="h2" id="service-design">Designed around your energy needs</Typography>
           <Typography component="p">{service.fullDescription}</Typography>
           <ul>{service.keyBenefits.map(benefit => <li key={benefit}>{benefit}</li>)}</ul>

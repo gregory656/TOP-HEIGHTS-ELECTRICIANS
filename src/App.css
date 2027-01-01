@@ -310,10 +310,6 @@ a:hover,.MuiLink-root:hover{text-decoration:underline}
 .review-sidebar-stars{display:inline-flex;align-items:center;flex:0 0 38px;width:38px;color:#fbbc04}
 .review-sidebar-stars .MuiSvgIcon-root{font-size:15px}
 @media(max-width:600px){.review-page{padding-top:36px;padding-bottom:48px}.review-prompt{right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:calc(100vw - 24px);padding:15px 16px 14px}}
-.app-intro{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;background:#071b13}
-.app-intro-video{display:block;width:100%;height:100%;object-fit:contain;background:#071b13}
-.app-intro-skip{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));min-height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.6);border-radius:8px;background:rgba(255,255,255,.94);color:#14231b;font:600 14px Inter,"Aptos",system-ui,sans-serif;cursor:pointer}
-.app-intro-skip:focus-visible{outline:3px solid #fbbc04;outline-offset:3px}
 @media(max-width:390px){.help-menu-button.MuiIconButton-root{padding:4px}.help-brand{display:none}.help-app-toolbar.MuiToolbar-root{gap:2px}.help-search-wrap{min-width:40px}.help-quote-button.MuiButton-root{font-size:12px;padding:6px}}
 
 /* Long-form article reading layout and shell spacing */
