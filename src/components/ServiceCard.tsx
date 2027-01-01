@@ -65,7 +65,7 @@ const ServiceCard: React.FC<ServiceCardProps> = ({ service, onExplore }) => {
             height="220"
             loading="lazy"
             src={imageSrc}
-            alt={service.title}
+            alt={service.imageAlt}
             onError={() => setImageSrc(publicAsset('/solarenergy.jpeg'))}
             sx={{
               objectFit: 'cover',

@@ -10,6 +10,7 @@ import { publicAsset } from '../utils/publicAsset';
 import { ProjectGallery } from '../components/SolarExperiences';
 import { services as serviceCatalog } from '../data/services';
 import { subscribePosts, type BlogPost } from '../services/contentService';
+import heroImage from '../assets/hero1.png';
 
 const homeServices = serviceCatalog.filter(service => ['home-solar', 'commercial-solar', 'battery-backup'].includes(service.id));
 
@@ -31,13 +32,13 @@ const Home: React.FC = () => {
           <p className="old-home-phone">Call us: <a href="tel:+254711343412">+254 711 343 412</a></p>
           <div className="old-home-actions"><Button variant="contained" component={Link} to="/shop">Shop products</Button><Button variant="outlined" onClick={() => window.dispatchEvent(new Event('open-quote-wizard'))}>Request installation</Button></div>
         </div>
-        <img className="old-home-hero-image" src={publicAsset('/images/stock/solar-installation-stock.webp')} alt="Stock photo of a worker installing a solar panel on a roof" width="1800" height="1350" fetchPriority="high" />
+        <img className="old-home-hero-image" src={heroImage} alt="Solar installation" fetchPriority="high" />
       </section>
 
       <section className="old-home-services" aria-labelledby="home-services-heading">
         <Typography component="h2" id="home-services-heading" variant="h2">Services</Typography>
         <div className="old-home-service-grid">{homeServices.map(service => <article key={service.id}>
-          <img src={publicAsset(service.image)} alt={`Stock photo illustrating ${service.title.toLowerCase()}`} width={service.id === 'home-solar' || service.id === 'energy-audit' ? 1000 : service.id === 'solar-maintenance' ? 1800 : 1000} height={service.id === 'home-solar' || service.id === 'energy-audit' ? 667 : service.id === 'solar-maintenance' ? 1350 : 750} loading="lazy" />
+          <img src={publicAsset(service.image)} alt={service.imageAlt} loading="lazy" />
           <Typography component="h3" variant="h3"><Link to={`/services/${service.id}`}>{service.title}</Link></Typography>
           <Typography component="p">{service.shortDescription}</Typography>
         </article>)}</div>
